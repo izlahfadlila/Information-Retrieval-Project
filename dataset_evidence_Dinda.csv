@@ -1,4 +1,15 @@
-﻿id,text,emosi,sentimen,text_clean,evidence_emotion,evidence_sentiment
+﻿Merge branch 'main' of https://github.com/izlahfadlila/Information-Retrieval-Project
+# Please enter a commit message to explain why this merge is necessary,
+# especially if it merges an updated upstream into a topic branch.
+#
+# Lines starting with '#' will be ignored, and an empty message aborts
+# the commit.
+~                                                                                                                                                         
+~                                                                                                                                                         
+~                                                                                                                                                         
+~                                                                                                                                                         
+.git/MERGE_MSG [unix] (16:59 27/11/2026)                                                                                                           6,1 All
+"/c/Sains Data/Semester 7/IR/.git/MERGE_MSG" [unix] 6L, 311B                                                                                      id,text,emosi,sentimen,text_clean,evidence_emotion,evidence_sentiment
 ind_test_track_c_00002,"Memang susah di lupakan tapi harus di lupakan Tangerang,9 Oktober 2020",sadness,negatif,memang susah di lupakan tapi harus di lupakan tangerang 9 oktober 2020,susah di lupakan,harus di lupakan
 ind_test_track_c_00003,cover lagunya happy asmara dong yang sadar posisi,joy,positif,cover lagunya happy asmara dong yang sadar posisi,happy asmara,cover lagunya happy asmara
 ind_test_track_c_00005,"Request dong, Souljah - tak selalu, cover salsa bintan❤️",joy,positif,request dong souljah tak selalu cover salsa bintan,❤️,cover salsa bintan❤️
