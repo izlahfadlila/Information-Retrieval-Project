@@ -1,0 +1,13 @@
+{
+  "policy_chunking_mode": "hierarchical",
+  "guideline_version": "v1.0",
+  "total_chunks": 803,
+  "policy_chunks": 21,
+  "train_example_chunks": 782,
+  "sources": {
+    "guideline/label_policy_guideline.md": "fe5f20726139ad8e3cdaf71cf10a5ebb6c199e247bf11b5164b46a3d9b3b9110",
+    "data/splits/train.csv": "924bbc9be0be40213c25df48df0d10c66d6fe4c45bcb8fc9d60d27238ee5f665"
+  },
+  "output_file": "rag_corpus/chunks_hierarchical.jsonl",
+  "output_sha256": "d6cf2bdb42876ae6d3dc8fb48d43efb4085fdaebecb36702516942d8a95313a8"
+}

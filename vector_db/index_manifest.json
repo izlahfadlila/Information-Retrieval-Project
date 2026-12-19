@@ -1,0 +1,10 @@
+{
+  "backend": "fastembed",
+  "collection": "ecom_hierarchical_v1",
+  "db_dir": "vector_db/chroma_hierarchical",
+  "corpus": "rag_corpus/chunks_hierarchical.jsonl",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "distance_metric": "cosine",
+  "total_vectors": 803,
+  "vector_dimension": 384
+}

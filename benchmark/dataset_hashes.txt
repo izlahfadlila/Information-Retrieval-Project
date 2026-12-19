@@ -1,0 +1,7 @@
+# SHA-256 Clean Dataset & Split Hashes (seed=42)
+eafc61b584e85a5b59b567661228ffb3405de0a74560b8e13600a66c2127dad5  FIXXX_merged_emotion_evidence_clean.csv
+924bbc9be0be40213c25df48df0d10c66d6fe4c45bcb8fc9d60d27238ee5f665  data/splits/train.csv
+1879e58541d8a51a4e36b45993143f75749b47aca36071c86937aebf93693e57  data/splits/val.csv
+194f072b2f66eb18656eb7a065cb85b8eda1302604ccce489d2652a2520a9ac3  data/splits/test.csv
+194f072b2f66eb18656eb7a065cb85b8eda1302604ccce489d2652a2520a9ac3  benchmark/benchmark.csv
+0132a397c0749cbc4b4612aac5798352ae23ca1987ec583fbf9622c33f8d6dd1  benchmark/split_manifest.csv
