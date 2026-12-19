@@ -1,0 +1,221 @@
+import json
+import re
+import time
+from pathlib import Path
+from typing import List, Literal, Optional
+
+import pandas as pd
+import torch
+from pydantic import BaseModel, Field, ValidationError
+from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
+
+BASE_MODEL = "Qwen/Qwen2.5-3B-Instruct"
+DEFAULT_SEEDS = [42, 100, 207]
+MAX_NEW_TOKENS = 256
+TEMPERATURE = 0.2
+TOP_P = 0.9
+
+
+class SentimentEmotionOutput(BaseModel):
+    sentimen: Literal["positive", "negative", "abstain"]
+    emosi: List[Literal["joy", "sadness", "anger", "disgust", "fear"]] = Field(
+        default_factory=list
+    )
+    sentiment_evidence: Optional[str] = None
+    emotion_evidence: List[str] = Field(default_factory=list)
+    guideline_version: str = "v1.0"
+    abstain_reason: Optional[str] = None
+
+ALLOWED_EMOTIONS = {"joy", "sadness", "anger", "disgust", "fear"}
+
+
+def normalize_parsed_dict(data: dict) -> dict:
+    # 1. Pemetaan alias nama kunci (Inggris -> Indonesia sesuai skema)
+    key_aliases = {
+        "sentiment": "sentimen",
+        "emotions": "emosi",
+        "emotion": "emosi",
+    }
+    for old_key, new_key in key_aliases.items():
+        if old_key in data and new_key not in data:
+            data[new_key] = data.pop(old_key)
+
+    # 2. Normalisasi nilai sentimen (lowercase + alias Indonesia -> Inggris)
+    sent_aliases = {
+        "positif": "positive",
+        "negatif": "negative",
+        "netral": "abstain",
+        "neutral": "abstain",
+    }
+    sent = data.get("sentimen")
+    if isinstance(sent, list) and len(sent) > 0:
+        sent = sent[0]
+    if isinstance(sent, str):
+        sent_clean = sent.strip().lower()
+        data["sentimen"] = sent_aliases.get(sent_clean, sent_clean)
+
+    # 3. Normalisasi emosi: pastikan list, lowercase, dan hanya ambil yang valid
+    emo = data.get("emosi")
+    if isinstance(emo, str):
+        emo_list = [e.strip().lower() for e in emo.split(",") if e.strip()]
+    elif isinstance(emo, list):
+        emo_list = [str(e).strip().lower() for e in emo if str(e).strip()]
+    else:
+        emo_list = []
+    # Filter hanya ke 5 kelas baku & hapus duplikat (urutan tetap)
+    data["emosi"] = list(dict.fromkeys(e for e in emo_list if e in ALLOWED_EMOTIONS))
+
+    # 4. Pastikan sentiment_evidence berupa string (atau None)
+    se = data.get("sentiment_evidence")
+    if isinstance(se, list):
+        data["sentiment_evidence"] = " ".join(str(x) for x in se if x).strip() or None
+    elif isinstance(se, str):
+        data["sentiment_evidence"] = se.strip() or None
+
+    # 5. Pastikan emotion_evidence berupa list of string
+    ee = data.get("emotion_evidence")
+    if isinstance(ee, str):
+        data["emotion_evidence"] = [ee.strip()] if ee.strip() else []
+    elif isinstance(ee, list):
+        data["emotion_evidence"] = [str(x).strip() for x in ee if str(x).strip()]
+    else:
+        data["emotion_evidence"] = []
+
+    return data
+
+def extract_json_block(text: str) -> str:
+    text = re.sub(r"```json\s*|```", "", text).strip()
+    start = text.find("{")
+    if start == -1:
+        return text
+    depth = 0
+    for i, ch in enumerate(text[start:], start=start):
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start : i + 1]
+    return text[start:]
+
+
+def resolve_column(df: pd.DataFrame, candidates: List[str], required: bool = True) -> Optional[str]:
+    for col in candidates:
+        if col in df.columns:
+            return col
+    if required:
+        raise ValueError(f"Kolom tidak ditemukan. Cari salah satu dari {candidates}, ada: {list(df.columns)}")
+    return None
+
+
+def load_model(model_name: str = BASE_MODEL):
+    print(f"Loading model: {model_name}")
+    t0 = time.perf_counter()
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModelForCausalLM.from_pretrained(
+        model_name,
+        dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
+        device_map="auto",
+    )
+    print(f"Model siap dalam {time.perf_counter() - t0:.2f} detik.")
+    return tokenizer, model
+
+
+def run_experiment(
+    config_id: str,
+    prompt_version: str,
+    prompt_template: str,
+    test_csv_path: str,
+    output_dir: str = "results/runs",
+    seeds: List[int] = DEFAULT_SEEDS,
+):
+    df = pd.read_csv(test_csv_path)
+    text_col = resolve_column(df, ["text", "Ulasan", "ulasan"])
+    id_col = resolve_column(df, ["text_id", "id", "Id Produk"], required=False)
+    sent_col = resolve_column(df, ["sentiment", "sentimen"], required=False)
+    emo_col = resolve_column(df, ["emotion_labels", "emosi"], required=False)
+
+    tokenizer, model = load_model(BASE_MODEL)
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+
+    for seed in seeds:
+        out_path = Path(output_dir) / f"{config_id}_seed{seed}.jsonl"
+        parse_ok_count = 0
+        total_lat = 0.0
+
+        print(f"\n=== [{config_id}] seed={seed} | {len(df)} baris -> {out_path} ===")
+        with out_path.open("w", encoding="utf-8") as f:
+            for idx, row in df.iterrows():
+                set_seed(seed)
+                text_val = str(row[text_col])
+                messages = [
+                    {
+                        "role": "system",
+                        "content": "Kamu adalah analis NLP yang selalu menjawab HANYA dengan JSON valid sesuai skema.",
+                    },
+                    {"role": "user", "content": prompt_template.format(text=text_val)},
+                ]
+                chat_prompt = tokenizer.apply_chat_template(
+                    messages, tokenize=False, add_generation_prompt=True
+                )
+                inputs = tokenizer(chat_prompt, return_tensors="pt").to(model.device)
+                in_tok = int(inputs.input_ids.shape[1])
+
+                t0 = time.perf_counter()
+                with torch.no_grad():
+                    outputs = model.generate(
+                        **inputs,
+                        max_new_tokens=MAX_NEW_TOKENS,
+                        do_sample=True,
+                        temperature=TEMPERATURE,
+                        top_p=TOP_P,
+                        pad_token_id=tokenizer.eos_token_id,
+                    )
+                latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+                total_lat += latency_ms
+
+                gen_ids = outputs[0][in_tok:]
+                out_tok = int(gen_ids.shape[0])
+                raw_text = tokenizer.decode(gen_ids, skip_special_tokens=True).strip()
+
+                parsed_json = None
+                parse_ok = False
+                parse_error = None
+                try:
+                    candidate = extract_json_block(raw_text)
+                    raw_dict = json.loads(candidate)
+                    clean_dict = normalize_parsed_dict(raw_dict)
+                    validated = SentimentEmotionOutput.model_validate(clean_dict)
+                    parsed_json = validated.model_dump()
+                    parse_ok = True
+                    parse_ok_count += 1
+                except (ValidationError, ValueError) as e:
+                    parse_error = str(e)
+
+                record = {
+                    "config_id": config_id,
+                    "seed": seed,
+                    "model_name": BASE_MODEL,
+                    "prompt_version": prompt_version,
+                    "text_id": str(row[id_col]) if id_col else str(idx),
+                    "text": text_val,
+                    "gold_sentimen": str(row[sent_col]) if sent_col else None,
+                    "gold_emosi": str(row[emo_col]) if emo_col else None,
+                    "raw_output": raw_text,
+                    "parsed": parsed_json,
+                    "parse_ok": parse_ok,
+                    "parse_error": parse_error,
+                    "input_tokens": in_tok,
+                    "output_tokens": out_tok,
+                    "latency_ms": latency_ms,
+                }
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+                if (idx + 1) % 20 == 0 or (idx + 1) == len(df):
+                    print(f"  Progress: {idx+1}/{len(df)} | parse_ok={parse_ok_count}/{idx+1}")
+
+        avg_ms = total_lat / max(len(df), 1)
+        print(
+            f"Selesai {out_path} | Parse rate: {parse_ok_count}/{len(df)} "
+            f"({parse_ok_count/len(df)*100:.1f}%) | Avg latency: {avg_ms/1000:.2f}s/item"
+        )

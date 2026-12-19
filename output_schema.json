@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "output_schema.json",
+  "title": "Evidence-Aware Sentiment and Emotion Prediction Output",
+  "description": "Format keluaran prediksi model (klasifier atau pipeline RAG) sesuai Label Policy v1.0.0. Label emosi terbatas pada lima kategori; abstention dinyatakan dengan label null dan decision 'abstained', bukan kelas tambahan.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "label_policy_version", "sentiment", "emotion", "rationale", "uncertainty"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "ID data masukan (misalnya ind_test_track_c_00002)."
+    },
+    "text": {
+      "type": "string",
+      "description": "Teks mentah yang menjadi dasar offset evidence. Opsional, tetapi wajib bila evidence menyertakan offset dan validasi dilakukan terpisah dari dataset."
+    },
+    "label_policy_version": {
+      "type": "string",
+      "const": "1.0.0",
+      "description": "Versi Label Policy yang digunakan untuk menghasilkan prediksi."
+    },
+    "sentiment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "decision", "evidence"],
+      "properties": {
+        "label": {
+          "enum": ["positive", "negative", null],
+          "description": "null hanya jika decision = abstained."
+        },
+        "decision": { "$ref": "#/$defs/decision" },
+        "confidence": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Skor keyakinan untuk label terpilih; null jika model tidak menyediakan skor."
+        },
+        "scores": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["positive", "negative"],
+          "properties": {
+            "positive": { "type": "number", "minimum": 0, "maximum": 1 },
+            "negative": { "type": "number", "minimum": 0, "maximum": 1 }
+          },
+          "description": "Distribusi probabilitas per label (opsional)."
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/evidence_span" },
+          "description": "Span evaluatif verbatim dari teks. Wajib minimal satu jika decision bukan abstained."
+        },
+        "abstention_reason": { "$ref": "#/$defs/abstention_reason" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "decision": { "const": "abstained" } } },
+          "then": {
+            "properties": { "label": { "const": null } },
+            "required": ["abstention_reason"]
+          },
+          "else": {
+            "properties": {
+              "label": { "enum": ["positive", "negative"] },
+              "evidence": { "minItems": 1 }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "abstention_reason": { "enum": ["no_clear_emotion", "out_of_scope_emotion", "multiple_emotions_unresolved"] } },
+            "required": ["abstention_reason"]
+          },
+          "then": false
+        }
+      ]
+    },
+    "emotion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "decision", "evidence"],
+      "properties": {
+        "label": {
+          "enum": ["joy", "sadness", "anger", "disgust", "fear", null],
+          "description": "Satu emosi dominan (single-label); null hanya jika decision = abstained."
+        },
+        "decision": { "$ref": "#/$defs/decision" },
+        "confidence": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "scores": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["joy", "sadness", "anger", "disgust", "fear"],
+          "properties": {
+            "joy": { "type": "number", "minimum": 0, "maximum": 1 },
+            "sadness": { "type": "number", "minimum": 0, "maximum": 1 },
+            "anger": { "type": "number", "minimum": 0, "maximum": 1 },
+            "disgust": { "type": "number", "minimum": 0, "maximum": 1 },
+            "fear": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "secondary_candidates": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": { "enum": ["joy", "sadness", "anger", "disgust", "fear"] },
+          "description": "Kandidat emosi lain yang terdeteksi (untuk audit), BUKAN label tambahan."
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/evidence_span" },
+          "description": "Span afektif verbatim dari teks. Wajib minimal satu jika decision bukan abstained."
+        },
+        "abstention_reason": { "$ref": "#/$defs/abstention_reason" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "decision": { "const": "abstained" } } },
+          "then": {
+            "properties": { "label": { "const": null } },
+            "required": ["abstention_reason"]
+          },
+          "else": {
+            "properties": {
+              "label": { "enum": ["joy", "sadness", "anger", "disgust", "fear"] },
+              "evidence": { "minItems": 1 }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "abstention_reason": { "const": "no_clear_polarity" } },
+            "required": ["abstention_reason"]
+          },
+          "then": false
+        }
+      ]
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "description": "Alasan singkat (1-3 kalimat) yang menghubungkan evidence dengan definisi/aturan Label Policy, misalnya 'sesuai §3.5: penolakan terhadap kualitas'."
+    },
+    "policy_references": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Bagian kebijakan yang dirujuk, misalnya ['label_policy_v1.md#3.5', 'annotation_guideline_v1.md#7']."
+    },
+    "uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overall_status"],
+      "properties": {
+        "overall_status": {
+          "enum": ["predicted", "uncertain", "partially_abstained", "abstained"],
+          "description": "predicted: kedua tugas predicted; uncertain: minimal satu tugas uncertain dan tidak ada yang abstained; partially_abstained: tepat satu tugas abstained; abstained: kedua tugas abstained."
+        },
+        "flags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "atypical_combination",
+              "sarcasm_suspected",
+              "code_mixed",
+              "negation_present",
+              "contrast_present",
+              "emoji_only_evidence",
+              "conflicting_evidence",
+              "weak_evidence",
+              "corrupted_text",
+              "evidence_validation_failed"
+            ]
+          }
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "retrieval_trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Jejak retrieval RAG untuk audit konsistensi dan pencegahan kebocoran data.",
+      "properties": {
+        "policy_chunk_ids": { "type": "array", "items": { "type": "string" } },
+        "example_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "ID contoh yang di-retrieve; seluruhnya wajib berasal dari split train."
+        },
+        "example_splits": {
+          "type": "array",
+          "items": { "const": "train" },
+          "description": "Split asal setiap contoh; hanya 'train' yang diizinkan."
+        },
+        "top_k": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "model_info": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "model_name": { "type": "string" },
+        "model_version": { "type": "string" },
+        "input_field": { "enum": ["text", "text_clean"] },
+        "abstention_threshold": { "type": ["number", "null"] },
+        "threshold_tuned_on": { "const": "validation" },
+        "generated_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "$defs": {
+    "decision": {
+      "enum": ["predicted", "uncertain", "abstained"],
+      "description": "predicted: label dengan evidence kuat/sedang; uncertain: label diberikan tetapi evidence lemah atau keyakinan mendekati ambang; abstained: tidak ada label."
+    },
+    "abstention_reason": {
+      "enum": [
+        "no_clear_emotion",
+        "no_clear_polarity",
+        "out_of_scope_emotion",
+        "multiple_emotions_unresolved",
+        "ambiguous_context",
+        "insufficient_text",
+        "language_not_understood",
+        "low_confidence"
+      ]
+    },
+    "evidence_span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Substring verbatim dari teks mentah (kolom text), bukan dari text_clean."
+        },
+        "start": { "type": "integer", "minimum": 0, "description": "Offset karakter awal (0-based)." },
+        "end": { "type": "integer", "minimum": 1, "description": "Offset karakter akhir (exclusive)." },
+        "strength": { "enum": ["strong", "moderate", "weak", "conflicting"] }
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "ind_test_track_c_00502",
+      "text": "Ok cukup mendekati harga lagu aslinya tp aku ga suka basnya berasa monoton jdnya",
+      "label_policy_version": "1.0.0",
+      "sentiment": {
+        "label": "negative",
+        "decision": "predicted",
+        "confidence": 0.91,
+        "scores": { "positive": 0.09, "negative": 0.91 },
+        "evidence": [ { "text": "ga suka basnya berasa monoton", "start": 45, "end": 74, "strength": "strong" } ]
+      },
+      "emotion": {
+        "label": "disgust",
+        "decision": "predicted",
+        "confidence": 0.74,
+        "scores": { "joy": 0.05, "sadness": 0.12, "anger": 0.07, "disgust": 0.74, "fear": 0.02 },
+        "secondary_candidates": [],
+        "evidence": [ { "text": "aku ga suka basnya", "start": 41, "end": 59, "strength": "strong" } ]
+      },
+      "rationale": "Penulis menolak kualitas bas yang dinilai monoton (label_policy_v1.md §3.5); negasi 'ga suka' membalik polaritas kata 'suka' (guideline §7). Klausa setelah 'tp' menentukan polaritas.",
+      "policy_references": ["label_policy_v1.md#3.5", "annotation_guideline_v1.md#7"],
+      "uncertainty": { "overall_status": "predicted", "flags": ["negation_present", "contrast_present"] },
+      "retrieval_trace": { "policy_chunk_ids": ["policy_3.5_disgust", "guideline_7_negation"], "example_ids": [], "example_splits": [], "top_k": 0 },
+      "model_info": { "model_name": "ILUSTRASI", "input_field": "text", "abstention_threshold": 0.5, "threshold_tuned_on": "validation" }
+    },
+    {
+      "id": "ind_dev_track_c_00124",
+      "text": "#NAME?",
+      "label_policy_version": "1.0.0",
+      "sentiment": { "label": null, "decision": "abstained", "confidence": null, "evidence": [], "abstention_reason": "insufficient_text" },
+      "emotion": { "label": null, "decision": "abstained", "confidence": null, "evidence": [], "abstention_reason": "insufficient_text" },
+      "rationale": "Teks rusak (artefak spreadsheet) sehingga tidak ada evidence yang dapat dipilih (label_policy_v1.md §8.2).",
+      "policy_references": ["label_policy_v1.md#8.2"],
+      "uncertainty": { "overall_status": "abstained", "flags": ["corrupted_text"] }
+    }
+  ]
+}

@@ -1,0 +1,482 @@
+{
+  "schema_version": "1.0.0",
+  "label_policy_version": "1.0.0",
+  "source_dataset": "dataset_sentiment_final.csv",
+  "note": "Seluruh teks, label sumber, dan evidence diambil verbatim dari dataset_sentiment_final.csv. Label sentimen dipetakan dari positif/negatif ke positive/negative sesuai label_schema.json. Tidak ada label asli yang diubah; ketidaksesuaian dicatat pada discrepancy_note dan flags.",
+  "rag_leakage_warning": "ID yang tercantum dalam file ini wajib ditempatkan pada split train jika file ini di-index ke dalam basis pengetahuan RAG.",
+  "total_examples": 26,
+  "emotion_counts": {
+    "joy": 9,
+    "sadness": 6,
+    "anger": 4,
+    "disgust": 4,
+    "fear": 3
+  },
+  "sentiment_counts": {
+    "negative": 17,
+    "positive": 9
+  },
+  "examples": [
+    {
+      "id": "ind_test_track_c_00176",
+      "text": "aku suka lagu ini soalnya bagus",
+      "text_clean": "aku suka lagu ini soalnya bagus",
+      "sentiment": "positive",
+      "emotion": "joy",
+      "source_labels": {
+        "sentimen": "positif",
+        "emosi": "joy"
+      },
+      "evidence_sentiment": "soalnya bagus",
+      "evidence_emotion": "aku suka lagu ini",
+      "case_category": "clear_positive_joy",
+      "flags": [],
+      "rationale": "Teks memuat penilaian baik eksplisit ('soalnya bagus') dan pernyataan kesukaan ('aku suka lagu ini') terhadap lagu, sehingga mendukung sentimen positive dan emosi joy."
+    },
+    {
+      "id": "ind_test_track_c_00557",
+      "text": "Alhamdulillah lagu sampai nongol diyoutube Amsterdam saya bangga sebagai orang Jawa yang tinggal di RT 7 Amsterdam Belanda. Sukses selalu Denny caknan jowo semakin mendunia.",
+      "text_clean": "alhamdulillah lagu sampai nongol diyoutube amsterdam saya bangga sebagai orang jawa yang tinggal di rt 7 amsterdam belanda sukses selalu denny caknan jowo semakin mendunia",
+      "sentiment": "positive",
+      "emotion": "joy",
+      "source_labels": {
+        "sentimen": "positif",
+        "emosi": "joy"
+      },
+      "evidence_sentiment": "bangga sebagai orang Jawa",
+      "evidence_emotion": "saya bangga",
+      "case_category": "clear_positive_joy",
+      "flags": [],
+      "rationale": "Ungkapan rasa syukur ('Alhamdulillah'), doa baik ('Sukses selalu'), dan kebanggaan ('saya bangga') menunjukkan afek menyenangkan (joy) dan evaluasi positive."
+    },
+    {
+      "id": "ind_test_track_c_00521",
+      "text": "Menjadi pribadi yang selalu membumi, jann remen banget karo mas denny😍😍",
+      "text_clean": "menjadi pribadi yang selalu membumi jann remen banget karo mas denny",
+      "sentiment": "positive",
+      "emotion": "joy",
+      "source_labels": {
+        "sentimen": "positif",
+        "emosi": "joy"
+      },
+      "evidence_sentiment": "Menjadi pribadi yang selalu membumi",
+      "evidence_emotion": "jann remen banget karo mas denny😍😍",
+      "case_category": "code_mixed",
+      "flags": [
+        "code_mixed"
+      ],
+      "rationale": "Campuran Indonesia-Jawa: 'jann remen banget karo mas denny😍😍' (Jw: sangat suka) mengekspresikan afek positif kuat (joy), sedangkan pujian 'pribadi yang selalu membumi' mendukung sentimen positive."
+    },
+    {
+      "id": "ind_test_track_c_00087",
+      "text": "di balut dengan musik yang energik benar benar berbahaya !!!",
+      "text_clean": "di balut dengan musik yang energik benar benar berbahaya",
+      "sentiment": "positive",
+      "emotion": "joy",
+      "source_labels": {
+        "sentimen": "positif",
+        "emosi": "joy"
+      },
+      "evidence_sentiment": "musik yang energik benar benar berbahaya",
+      "evidence_emotion": "benar benar berbahaya !!!",
+      "case_category": "figurative_praise",
+      "flags": [],
+      "rationale": "Kata 'berbahaya' digunakan sebagai pujian antusias dalam konteks grup '3 Pemuda Berbahaya' yang diperkuat 'musik yang energik', bukan ancaman (fear) maupun kemarahan (anger)."
+    },
+    {
+      "id": "ind_test_track_c_00654",
+      "text": "Gak bosen dengerin berkali kali, Sehat2 dan sukses selalu ya",
+      "text_clean": "tidak bosen dengerin berkali kali sehat2 dan sukses selalu ya",
+      "sentiment": "positive",
+      "emotion": "joy",
+      "source_labels": {
+        "sentimen": "positif",
+        "emosi": "joy"
+      },
+      "evidence_sentiment": "Gak bosen dengerin berkali kali",
+      "evidence_emotion": "Gak bosen dengerin berkali kali",
+      "case_category": "negation_reversal",
+      "flags": [
+        "negation_present"
+      ],
+      "rationale": "Negasi 'Gak bosen' membalik kata negatif 'bosen' menjadi penilaian positif dan kepuasan berkelanjutan (joy), diperkuat doa 'Sehat2 dan sukses selalu'."
+    },
+    {
+      "id": "ind_dev_track_c_00104",
+      "text": "Awalnya gue gak suka lagu ini karena genrenya dangdut namun setelah ada yang mengcover versi ini aku malah suka yang ini 😂",
+      "text_clean": "awalnya gue tidak suka lagu ini karena genrenya dangdut namun setelah ada yang mengcover versi ini aku malah suka yang ini",
+      "sentiment": "positive",
+      "emotion": "joy",
+      "source_labels": {
+        "sentimen": "positif",
+        "emosi": "joy"
+      },
+      "evidence_sentiment": "setelah ada yang mengcover versi ini aku malah suka",
+      "evidence_emotion": "aku malah suka yang ini 😂",
+      "case_category": "contrast_multi_emotion",
+      "flags": [
+        "negation_present",
+        "contrast_present"
+      ],
+      "rationale": "Terdapat indikasi ketidaksukaan awal ('Awalnya gue gak suka'), namun klausa setelah konjungsi kontras 'namun' ('aku malah suka yang ini 😂') mendominasi sesuai aturan R3."
+    },
+    {
+      "id": "ind_test_track_c_00073",
+      "text": "Keren banget, Video klip smp style semuanya perfect, 😍😍",
+      "text_clean": "keren banget video klip smp style semuanya perfect",
+      "sentiment": "positive",
+      "emotion": "joy",
+      "source_labels": {
+        "sentimen": "positif",
+        "emosi": "joy"
+      },
+      "evidence_sentiment": "Keren banget",
+      "evidence_emotion": "😍😍",
+      "case_category": "emoji_only_emotion_evidence",
+      "flags": [
+        "emoji_only_evidence"
+      ],
+      "rationale": "Sentimen positive didukung pujian eksplisit 'Keren banget'. Pada data asli, evidence_emotion hanya berupa emoji '😍😍'; sesuai Guideline §6, penanda verbal seperti 'perfect' sebaiknya ikut disertakan."
+    },
+    {
+      "id": "ind_test_track_c_00032",
+      "text": "Siapa yang masih nonton di tahun 2021",
+      "text_clean": "siapa yang masih nonton di tahun 2021",
+      "sentiment": "positive",
+      "emotion": "joy",
+      "source_labels": {
+        "sentimen": "positif",
+        "emosi": "joy"
+      },
+      "evidence_sentiment": "masih nonton di tahun 2021",
+      "evidence_emotion": "masih nonton",
+      "case_category": "review_candidate_weak_evidence",
+      "flags": [
+        "weak_evidence",
+        "review_candidate"
+      ],
+      "rationale": "Pada dataset asli berlabel joy/positif dengan evidence 'masih nonton'. Penulis mencatat bahwa teks ini berbentuk pertanyaan tanpa penanda afektif atau evaluatif yang jelas; label asli tidak diubah dan ditandai untuk tinjauan (kandidat abstention pada anotasi baru).",
+      "discrepancy_note": "Label asli dari dataset_sentiment_final.csv dipertahankan tanpa perubahan; baris ini dicatat untuk peninjauan sesuai Label Policy Lampiran B."
+    },
+    {
+      "id": "ind_test_track_c_00420",
+      "text": "Saya di putuskan sama pacar saya",
+      "text_clean": "saya di putuskan sama pacar saya",
+      "sentiment": "negative",
+      "emotion": "sadness",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "sadness"
+      },
+      "evidence_sentiment": "Saya di putuskan sama pacar saya",
+      "evidence_emotion": "di putuskan sama pacar saya",
+      "case_category": "clear_negative_sadness",
+      "flags": [],
+      "rationale": "Pernyataan peristiwa kehilangan relasi ('di putuskan sama pacar saya') merupakan pemicu kesedihan yang jelas dan bernilai negative bagi penulis."
+    },
+    {
+      "id": "ind_test_track_c_00191",
+      "text": "Nonton di tahun 2024, Lagu yg berhasil membuat q menangis ketika teringat kisah sakit hati di kota Ngawi.",
+      "text_clean": "nonton di tahun 2024 lagu yang berhasil membuat q menangis ketika teringat kisah sakit hati di kota ngawi",
+      "sentiment": "negative",
+      "emotion": "sadness",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "sadness"
+      },
+      "evidence_sentiment": "kisah sakit hati",
+      "evidence_emotion": "membuat q menangis",
+      "case_category": "clear_negative_sadness",
+      "flags": [],
+      "rationale": "Reaksi fisiologis 'membuat q menangis' dan kenangan 'kisah sakit hati' secara langsung mendukung emosi sadness dan sentimen negative."
+    },
+    {
+      "id": "ind_test_track_c_00802",
+      "text": "Siapa yang mampir kesini hanya karena rindu kampung halaman, 😢😢",
+      "text_clean": "siapa yang mampir kesini hanya karena rindu kampung halaman",
+      "sentiment": "negative",
+      "emotion": "sadness",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "sadness"
+      },
+      "evidence_sentiment": "rindu kampung halaman",
+      "evidence_emotion": "rindu kampung halaman",
+      "case_category": "nostalgia_sadness",
+      "flags": [],
+      "rationale": "Ungkapan 'rindu kampung halaman' yang disertai emoji menangis 😢😢 mengekspresikan kerinduan yang menyakitkan (sadness) dan pengalaman emosional negative."
+    },
+    {
+      "id": "ind_test_track_c_00011",
+      "text": "kalo mereka berani live FB atau YouTube kaya streming game, mungkin aku kirim 10000star, tapi sayang mereka gk, ",
+      "text_clean": "kalo mereka berani live fb atau youtube kaya streming game mungkin aku kirim 10000star tapi sayang mereka tidak",
+      "sentiment": "negative",
+      "emotion": "sadness",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "sadness"
+      },
+      "evidence_sentiment": "sayang mereka gk",
+      "evidence_emotion": "tapi sayang mereka gk",
+      "case_category": "polysemy_contrast",
+      "flags": [
+        "negation_present",
+        "contrast_present"
+      ],
+      "rationale": "Kata 'sayang' di sini bermakna penyesalan ('sayangnya mereka gk'), bukan kasih sayang, diperkuat oleh konjungsi kontras 'tapi' setelah harapan yang tidak terpenuhi."
+    },
+    {
+      "id": "ind_test_track_c_00101",
+      "text": "Aku mencoba , Tak mikirkan luka, Karena semua itu berat🥰",
+      "text_clean": "aku mencoba tak mikirkan luka karena semua itu berat",
+      "sentiment": "negative",
+      "emotion": "sadness",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "sadness"
+      },
+      "evidence_sentiment": "Tak mikirkan luka",
+      "evidence_emotion": "semua itu berat",
+      "case_category": "conflicting_emoji_verbal_wins",
+      "flags": [
+        "negation_present"
+      ],
+      "rationale": "Teks memuat kata 'luka' dan 'semua itu berat' yang menandakan sadness, sedangkan emoji 🥰 bertentangan. Sesuai aturan R4, isi verbal diprioritaskan di atas emoji."
+    },
+    {
+      "id": "ind_test_track_c_00373",
+      "text": "Selalu terharu + sedih kalo denger lagu ini, ke inget papatah orang tua",
+      "text_clean": "selalu terharu + sedih kalo denger lagu ini ke inget papatah orang tua",
+      "sentiment": "negative",
+      "emotion": "sadness",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "sadness"
+      },
+      "evidence_sentiment": "terharu + sedih",
+      "evidence_emotion": "terharu + sedih",
+      "case_category": "explicit_sadness_over_implicit",
+      "flags": [],
+      "rationale": "Meskipun terdapat kata 'terharu' yang bisa bernuansa positif, kata 'sedih' muncul secara eksplisit ('terharu + sedih') sehingga sadness dipilih sesuai aturan R2."
+    },
+    {
+      "id": "ind_test_track_c_00139",
+      "text": "Corona Hadir di Indonesia karena SOMBONG",
+      "text_clean": "corona hadir di indonesia karena sombong",
+      "sentiment": "negative",
+      "emotion": "anger",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "anger"
+      },
+      "evidence_sentiment": "Corona Hadir di Indonesia karena SOMBONG",
+      "evidence_emotion": "karena SOMBONG",
+      "case_category": "clear_negative_anger",
+      "flags": [],
+      "rationale": "Penulis menyalahkan pihak tertentu dengan kata bermuatan permusuhan dan huruf kapital ('karena SOMBONG'), mendukung emosi anger dan sentimen negative."
+    },
+    {
+      "id": "ind_test_track_c_00526",
+      "text": "Gara - gara pisang goreng membuat konflik memanas. Wah kurang ajar Eyang Kabur. Pasal baru : Barangsiapa yang mencuri pisang goreng harus di, BEDHIL RAINE",
+      "text_clean": "gara gara pisang goreng membuat konflik memanas wah kurang ajar eyang kabur pasal baru barangsiapa yang mencuri pisang goreng harus di bedhil raine",
+      "sentiment": "negative",
+      "emotion": "anger",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "anger"
+      },
+      "evidence_sentiment": "kurang ajar Eyang Kabur",
+      "evidence_emotion": "kurang ajar Eyang Kabur",
+      "case_category": "clear_negative_anger",
+      "flags": [],
+      "rationale": "Ungkapan kecaman langsung terhadap agen ('kurang ajar Eyang Kabur') dan seruan hukuman menunjukkan kemarahan (anger) serta evaluasi negative."
+    },
+    {
+      "id": "ind_dev_track_c_00066",
+      "text": "Sorry telat komen menang yg ngga berguna salam THE JAKMANIA",
+      "text_clean": "sorry telat komen menang yang tidak berguna salam the jakmania",
+      "sentiment": "negative",
+      "emotion": "anger",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "anger"
+      },
+      "evidence_sentiment": "menang yg ngga berguna",
+      "evidence_emotion": "menang yg ngga berguna",
+      "case_category": "negation_anger",
+      "flags": [
+        "negation_present"
+      ],
+      "rationale": "Negasi 'ngga berguna' merendahkan kemenangan pihak lain sebagai bentuk kekesalan/ejekan yang ditujukan kepada agen tertentu (anger, negative)."
+    },
+    {
+      "id": "ind_test_track_c_00201",
+      "text": "jancok itu gak kasar mbak, tergantung niatan kita kalo mengucapkan",
+      "text_clean": "jancok itu tidak kasar mbak tergantung niatan kita kalo mengucapkan",
+      "sentiment": "negative",
+      "emotion": "anger",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "anger"
+      },
+      "evidence_sentiment": "jancok itu gak kasar mbak",
+      "evidence_emotion": "jancok",
+      "case_category": "review_candidate_metalinguistic",
+      "flags": [
+        "negation_present",
+        "review_candidate"
+      ],
+      "rationale": "Pada dataset asli berlabel anger/negatif dengan evidence kata kasar 'jancok'. Penulis mencatat bahwa kata tersebut sedang dibahas secara metalinguistik ('jancok itu gak kasar mbak'), bukan dipakai untuk menyerang; label asli tidak diubah dan ditandai untuk tinjauan.",
+      "discrepancy_note": "Label asli dari dataset_sentiment_final.csv dipertahankan tanpa perubahan; baris ini dicatat untuk peninjauan sesuai Label Policy Lampiran B."
+    },
+    {
+      "id": "ind_test_track_c_00502",
+      "text": "Ok cukup mendekati harga lagu aslinya tp aku ga suka basnya berasa monoton jdnya",
+      "text_clean": "ok cukup mendekati harga lagu aslinya tapi aku tidak suka basnya berasa monoton jdnya",
+      "sentiment": "negative",
+      "emotion": "disgust",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "disgust"
+      },
+      "evidence_sentiment": "ga suka basnya berasa monoton",
+      "evidence_emotion": "aku ga suka basnya",
+      "case_category": "clear_negative_disgust",
+      "flags": [
+        "negation_present",
+        "contrast_present"
+      ],
+      "rationale": "Meskipun ada pengakuan awal ('cukup mendekati'), klausa setelah 'tp' menyatakan penolakan terhadap kualitas suara bas ('aku ga suka basnya berasa monoton'), sesuai definisi disgust dan sentimen negative."
+    },
+    {
+      "id": "ind_test_track_c_00668",
+      "text": "apapun judul lagunya, nada musik.a ke gitu terus jadi membosankan untuk di dengar tidak ada pareasi nya",
+      "text_clean": "apapun judul lagunya nada musik a ke gitu terus jadi membosankan untuk di dengar tidak ada pareasi nya",
+      "sentiment": "negative",
+      "emotion": "disgust",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "disgust"
+      },
+      "evidence_sentiment": "jadi membosankan untuk di dengar tidak ada pareasi nya",
+      "evidence_emotion": "membosankan untuk di dengar",
+      "case_category": "clear_negative_disgust",
+      "flags": [
+        "negation_present"
+      ],
+      "rationale": "Penilaian estetis negatif terhadap kualitas musik ('membosankan untuk di dengar', 'tidak ada pareasi nya') merupakan penolakan terhadap objek/kualitas (disgust), bukan penyalahan agen."
+    },
+    {
+      "id": "ind_test_track_c_00638",
+      "text": "cowok yang gak disukai cewek itu ya gini, lebay aneh dan terlalu brisik 😂.",
+      "text_clean": "cowok yang tidak disukai cewek itu ya gini lebay aneh dan terlalu brisik",
+      "sentiment": "negative",
+      "emotion": "disgust",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "disgust"
+      },
+      "evidence_sentiment": "lebay aneh dan terlalu brisik",
+      "evidence_emotion": "lebay aneh dan terlalu brisik",
+      "case_category": "behavioral_disgust",
+      "flags": [
+        "negation_present"
+      ],
+      "rationale": "Penilaian tidak layak terhadap perilaku ('lebay aneh dan terlalu brisik') disertai pernyataan 'gak disukai' menunjukkan emosi disgust dan sentimen negative."
+    },
+    {
+      "id": "ind_test_track_c_00162",
+      "text": " lebih tepatnya genshin terinspirasi dari game Zelda",
+      "text_clean": "lebih tepatnya genshin terinspirasi dari game zelda",
+      "sentiment": "negative",
+      "emotion": "disgust",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "disgust"
+      },
+      "evidence_sentiment": null,
+      "evidence_emotion": null,
+      "case_category": "review_candidate_missing_evidence",
+      "flags": [
+        "missing_evidence",
+        "review_candidate"
+      ],
+      "rationale": "Pada dataset asli berlabel disgust/negatif dengan kedua kolom evidence kosong. Teks tampak seperti pernyataan informasi netral tanpa penanda penolakan; label asli tidak diubah dan ditandai missing_evidence serta review_candidate.",
+      "discrepancy_note": "Label asli dari dataset_sentiment_final.csv dipertahankan tanpa perubahan; baris ini dicatat untuk peninjauan sesuai Label Policy Lampiran B."
+    },
+    {
+      "id": "ind_test_track_c_00541",
+      "text": "Kadang merinding dan takut terbayang wajah barong",
+      "text_clean": "kadang merinding dan takut terbayang wajah barong",
+      "sentiment": "negative",
+      "emotion": "fear",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "fear"
+      },
+      "evidence_sentiment": "takut terbayang wajah barong",
+      "evidence_emotion": "merinding dan takut",
+      "case_category": "clear_negative_fear",
+      "flags": [],
+      "rationale": "Kata emosi 'takut' dan reaksi fisiologis 'merinding' terhadap objek yang dibayangkan ('wajah barong') secara langsung mendukung emosi fear dan sentimen negative."
+    },
+    {
+      "id": "ind_test_track_c_00189",
+      "text": " kalau Indonesia semakin liberal bisa saja bro, menakutkan. 🗿🗿",
+      "text_clean": "kalau indonesia semakin liberal bisa saja bro menakutkan",
+      "sentiment": "negative",
+      "emotion": "fear",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "fear"
+      },
+      "evidence_sentiment": "kalau Indonesia semakin liberal bisa saja bro, menakutkan",
+      "evidence_emotion": "menakutkan",
+      "case_category": "hypothetical_threat_fear",
+      "flags": [],
+      "rationale": "Skenario hipotetis tentang ancaman masa depan ('kalau Indonesia semakin liberal') yang disebut 'menakutkan' secara eksplisit mendukung fear dan negative."
+    },
+    {
+      "id": "ind_test_track_c_00329",
+      "text": "Semisalkan mau ngadain acara perpisahan sekolah bisa di undang ga ya???",
+      "text_clean": "semisalkan mau ngadain acara perpisahan sekolah bisa di undang tidak ya",
+      "sentiment": "negative",
+      "emotion": "fear",
+      "source_labels": {
+        "sentimen": "negatif",
+        "emosi": "fear"
+      },
+      "evidence_sentiment": "bisa di undang ga ya???",
+      "evidence_emotion": "ga ya???",
+      "case_category": "review_candidate_question_fear",
+      "flags": [
+        "negation_present",
+        "review_candidate"
+      ],
+      "rationale": "Pada dataset asli berlabel fear/negatif dengan evidence emosi 'ga ya???'. Penulis mencatat bahwa teks ini adalah pertanyaan logistik tanpa penanda ketakutan; label asli tidak diubah dan ditandai untuk tinjauan.",
+      "discrepancy_note": "Label asli dari dataset_sentiment_final.csv dipertahankan tanpa perubahan; baris ini dicatat untuk peninjauan sesuai Label Policy Lampiran B."
+    },
+    {
+      "id": "ind_dev_track_c_00124",
+      "text": "#NAME?",
+      "text_clean": "name",
+      "sentiment": "positive",
+      "emotion": "joy",
+      "source_labels": {
+        "sentimen": "positif",
+        "emosi": "joy"
+      },
+      "evidence_sentiment": "#NAME?",
+      "evidence_emotion": "#NAME?",
+      "case_category": "corrupted_text_discrepancy",
+      "flags": [
+        "corrupted_text",
+        "exclude_from_training",
+        "exclude_from_evaluation",
+        "review_candidate"
+      ],
+      "rationale": "Teks pada dataset sumber bernilai '#NAME?' (artefak formula spreadsheet) namun berlabel joy/positif. Label asli tidak diubah, tetapi baris ini wajib dikecualikan dari pelatihan, evaluasi, dan indeks RAG; pada skema output, teks rusak diproses sebagai abstained (insufficient_text).",
+      "discrepancy_note": "Label asli dari dataset_sentiment_final.csv dipertahankan tanpa perubahan; baris ini dicatat untuk peninjauan sesuai Label Policy Lampiran B."
+    }
+  ]
+}

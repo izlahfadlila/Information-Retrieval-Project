@@ -1,0 +1,479 @@
+{
+  "schema_name": "evidence_aware_sentiment_emotion_label_schema",
+  "schema_version": "1.0.0",
+  "label_policy_version": "1.0.0",
+  "label_policy_document": "label_policy_v1.md",
+  "annotation_guideline_document": "annotation_guideline_v1.md",
+  "created_at": "2026-12-18",
+  "language": "id",
+  "domain": "Komentar YouTube berbahasa Indonesia (dengan campuran Jawa, Sunda, dan Inggris)",
+  "tasks": {
+    "sentiment": {
+      "type": "single_label_multiclass",
+      "num_classes": 2,
+      "labels": [
+        "negative",
+        "positive"
+      ],
+      "label2id": {
+        "negative": 0,
+        "positive": 1
+      },
+      "id2label": {
+        "0": "negative",
+        "1": "positive"
+      },
+      "definitions": {
+        "positive": "Penilaian dominan penulis bersifat menyetujui, memuji, mendukung, mendoakan kebaikan, berterima kasih, atau menggambarkan pengalaman menyenangkan.",
+        "negative": "Penilaian dominan penulis bersifat menolak, mengkritik, mengeluh, menyalahkan, menyesali, merasa kehilangan, atau mengantisipasi ancaman."
+      },
+      "policy_section": "label_policy_v1.md#2"
+    },
+    "emotion": {
+      "type": "single_label_multiclass",
+      "num_classes": 5,
+      "labels": [
+        "joy",
+        "sadness",
+        "anger",
+        "disgust",
+        "fear"
+      ],
+      "label2id": {
+        "joy": 0,
+        "sadness": 1,
+        "anger": 2,
+        "disgust": 3,
+        "fear": 4
+      },
+      "id2label": {
+        "0": "joy",
+        "1": "sadness",
+        "2": "anger",
+        "3": "disgust",
+        "4": "fear"
+      },
+      "definitions": {
+        "joy": "Afek menyenangkan: senang, puas, bangga, terhibur, kagum yang menyenangkan, antusias, atau berharap positif.",
+        "sadness": "Afek tidak menyenangkan terkait kehilangan, kekecewaan, penyesalan, patah hati, kerinduan yang menyakitkan, atau ketidakberdayaan.",
+        "anger": "Afek bermusuhan atau kesal yang diarahkan kepada agen yang dianggap bersalah, tidak adil, atau melanggar norma.",
+        "disgust": "Afek menolak, muak, atau tidak suka terhadap objek, kualitas, atau perilaku yang dinilai tidak layak atau tidak enak.",
+        "fear": "Afek cemas, takut, atau khawatir terhadap ancaman atau kemungkinan buruk yang mungkin terjadi."
+      },
+      "policy_section": "label_policy_v1.md#3",
+      "mutually_exclusive": true,
+      "closed_label_set": true
+    }
+  },
+  "sentiment_emotion_relation": {
+    "independent_tasks": true,
+    "typical_combinations": {
+      "joy": [
+        "positive"
+      ],
+      "sadness": [
+        "negative"
+      ],
+      "anger": [
+        "negative"
+      ],
+      "disgust": [
+        "negative"
+      ],
+      "fear": [
+        "negative"
+      ]
+    },
+    "atypical_combinations_allowed_with_flag": {
+      "joy": [
+        "negative"
+      ],
+      "sadness": [
+        "positive"
+      ],
+      "anger": [
+        "positive"
+      ],
+      "fear": [
+        "positive"
+      ]
+    },
+    "atypical_combinations_require_adjudication": {
+      "anger": [
+        "positive"
+      ],
+      "disgust": [
+        "positive"
+      ]
+    },
+    "atypical_flag_name": "atypical_combination",
+    "v1_dataset_observation": {
+      "sentiment_derived_from_emotion": true,
+      "derivation_source": "labeling_sentimen.py",
+      "derivation_mapping": {
+        "joy": "positif",
+        "anger": "negatif",
+        "disgust": "negatif",
+        "fear": "negatif",
+        "sadness": "negatif"
+      },
+      "rows_matching_mapping": 418,
+      "rows_total": 418,
+      "note": "Label sentimen v1 adalah silver label turunan; jangan gunakan label emosi gold sebagai fitur untuk memprediksi sentimen."
+    }
+  },
+  "source_data": {
+    "primary_file": "dataset_sentiment_final.csv",
+    "encoding": "utf-8-sig",
+    "delimiter": ",",
+    "num_rows": 418,
+    "columns": {
+      "id": {
+        "canonical_name": "id",
+        "dtype": "string"
+      },
+      "text": {
+        "canonical_name": "text",
+        "dtype": "string",
+        "role": "raw_text_for_annotation_and_evidence"
+      },
+      "emosi": {
+        "canonical_name": "emotion",
+        "dtype": "string",
+        "role": "emotion_label"
+      },
+      "sentimen": {
+        "canonical_name": "sentiment",
+        "dtype": "string",
+        "role": "sentiment_label"
+      },
+      "text_clean": {
+        "canonical_name": "text_clean",
+        "dtype": "string",
+        "role": "model_input_preprocessed"
+      },
+      "evidence_emotion": {
+        "canonical_name": "emotion_evidence",
+        "dtype": "string",
+        "nullable": true,
+        "role": "emotion_evidence_span"
+      },
+      "evidence_sentiment": {
+        "canonical_name": "sentiment_evidence",
+        "dtype": "string",
+        "nullable": true,
+        "role": "sentiment_evidence_span"
+      }
+    },
+    "value_mapping": {
+      "sentimen": {
+        "positif": "positive",
+        "negatif": "negative"
+      },
+      "emosi": {
+        "joy": "joy",
+        "sadness": "sadness",
+        "anger": "anger",
+        "disgust": "disgust",
+        "fear": "fear"
+      }
+    },
+    "related_files": {
+      "dataset_sentiment_preprocessed.csv": {
+        "encoding": "utf-8-sig",
+        "num_rows": 418,
+        "columns": [
+          "id",
+          "text",
+          "emosi",
+          "sentimen",
+          "text_clean"
+        ],
+        "relation": "Identik dengan file utama tanpa dua kolom evidence."
+      },
+      "dataset_single_emotion.csv": {
+        "encoding": "utf-8",
+        "num_rows": 477,
+        "format": "binary_columns_float",
+        "binary_label_columns_in_scope": [
+          "joy",
+          "sadness",
+          "anger",
+          "disgust",
+          "fear"
+        ],
+        "loading_rule": "Konversi kolom biner ke int. Abaikan kolom biner apa pun di luar binary_label_columns_in_scope. Buang baris yang tidak memiliki nilai 1 pada salah satu kolom dalam lingkup (59 baris). Lihat label_policy_v1.md bagian 1.4.",
+        "rows_in_scope_after_rule": 418
+      }
+    }
+  },
+  "annotation_structure": {
+    "emotion_cardinality": "exactly_one_or_abstained",
+    "sentiment_cardinality": "exactly_one_or_abstained",
+    "neutral_class": false,
+    "abstention_is_a_class": false,
+    "v1_dataset_observation": "Seluruh 418 baris memiliki tepat satu emosi; dataset asal multi-label telah disaring menjadi single-label oleh filter_data.py.",
+    "dominant_emotion_rules": [
+      {
+        "id": "R1",
+        "rule": "Emosi penulis diprioritaskan di atas emosi tokoh yang diceritakan."
+      },
+      {
+        "id": "R2",
+        "rule": "Ungkapan emosi eksplisit diprioritaskan di atas penanda implisit."
+      },
+      {
+        "id": "R3",
+        "rule": "Klausa setelah konjungsi kontras (tapi, namun, malah, akhirnya) diprioritaskan."
+      },
+      {
+        "id": "R4",
+        "rule": "Isi verbal diprioritaskan di atas emoji yang bertentangan."
+      },
+      {
+        "id": "R5",
+        "rule": "Emosi dengan intensitas atau cakupan teks terbesar diprioritaskan."
+      },
+      {
+        "id": "R6",
+        "rule": "Jika R1-R5 tidak memutuskan, abstain dengan alasan multiple_emotions_unresolved."
+      }
+    ]
+  },
+  "evidence": {
+    "source_field": "text",
+    "must_be_verbatim_substring": true,
+    "contiguous": true,
+    "offset_convention": "character_index_0_based_end_exclusive_on_raw_text",
+    "max_spans_per_task": 3,
+    "recommended_token_length": {
+      "min": 1,
+      "max": 8
+    },
+    "strength_levels": [
+      "strong",
+      "moderate",
+      "weak",
+      "none",
+      "conflicting"
+    ],
+    "v1_dataset_observation": {
+      "non_empty_emotion_evidence": 405,
+      "non_empty_sentiment_evidence": 405,
+      "verbatim_substring_of_text": {
+        "emotion": 405,
+        "sentiment": 405
+      },
+      "recoverable_in_text_clean": {
+        "emotion": 318,
+        "sentiment": 347
+      },
+      "emoji_or_symbol_only": {
+        "emotion": 44,
+        "sentiment": 5
+      },
+      "offsets_available": false
+    }
+  },
+  "abstention": {
+    "decision_status_values": [
+      "predicted",
+      "uncertain",
+      "abstained"
+    ],
+    "reason_codes": {
+      "no_clear_emotion": "Tidak ada penanda afektif yang dapat menjadi evidence.",
+      "no_clear_polarity": "Tidak ada evaluasi baik/buruk (pertanyaan informatif, permintaan murni, fakta).",
+      "out_of_scope_emotion": "Emosi yang tampak berada di luar lima label proyek.",
+      "multiple_emotions_unresolved": "Lebih dari satu emosi dan aturan dominansi tidak memutuskan.",
+      "ambiguous_context": "Polisemi, sarkasme tidak pasti, atau konteks percakapan hilang.",
+      "insufficient_text": "Teks terlalu pendek, rusak, atau tidak terbaca.",
+      "language_not_understood": "Bahasa daerah atau slang penentu makna tidak dipahami.",
+      "low_confidence": "Skor keyakinan model di bawah ambang yang ditetapkan pada split validasi."
+    },
+    "threshold_tuning_split": "validation"
+  },
+  "data_quality_flags": {
+    "flag_definitions": {
+      "corrupted_text": "Teks rusak, misalnya artefak spreadsheet #NAME?.",
+      "missing_evidence": "Kolom evidence kosong.",
+      "weak_evidence": "Evidence tidak memuat penanda afektif atau evaluatif yang jelas.",
+      "conflicting_evidence": "Evidence secara leksikal mengarah ke label lain.",
+      "review_candidate": "Label asli perlu ditinjau (tidak diubah).",
+      "exclude_from_training": "Baris tidak boleh dipakai untuk pelatihan maupun indeks RAG.",
+      "exclude_from_evaluation": "Baris tidak boleh dipakai untuk evaluasi.",
+      "atypical_combination": "Kombinasi sentimen-emosi di luar kombinasi tipikal.",
+      "sarcasm_suspected": "Diduga sarkasme atau ironi.",
+      "code_mixed": "Teks campuran bahasa."
+    },
+    "flagged_ids": {
+      "corrupted_text": [
+        "ind_dev_track_c_00124"
+      ],
+      "exclude_from_training": [
+        "ind_dev_track_c_00124"
+      ],
+      "exclude_from_evaluation": [
+        "ind_dev_track_c_00124"
+      ],
+      "missing_evidence": [
+        "ind_test_track_c_00107",
+        "ind_test_track_c_00156",
+        "ind_test_track_c_00162",
+        "ind_test_track_c_00203",
+        "ind_test_track_c_00204",
+        "ind_test_track_c_00208",
+        "ind_test_track_c_00223",
+        "ind_test_track_c_00262",
+        "ind_test_track_c_00274",
+        "ind_test_track_c_00283",
+        "ind_test_track_c_00290",
+        "ind_test_track_c_00291",
+        "ind_test_track_c_00323"
+      ],
+      "conflicting_evidence": [
+        "ind_test_track_c_00617",
+        "ind_test_track_c_00183"
+      ],
+      "review_candidate": [
+        "ind_test_track_c_00032",
+        "ind_test_track_c_00689",
+        "ind_test_track_c_00662",
+        "ind_test_track_c_00617",
+        "ind_test_track_c_00183",
+        "ind_test_track_c_00329",
+        "ind_dev_track_c_00150",
+        "ind_test_track_c_00162",
+        "ind_test_track_c_00736",
+        "ind_test_track_c_00201",
+        "ind_test_track_c_00701",
+        "ind_test_track_c_00376",
+        "ind_test_track_c_00668",
+        "ind_test_track_c_00799",
+        "ind_dev_track_c_00124"
+      ],
+      "zero_width_characters_in_text": [
+        "ind_test_track_c_00651",
+        "ind_test_track_c_00800"
+      ]
+    }
+  },
+  "data_splits": {
+    "status": "not_yet_defined",
+    "note": "Prefiks ID (test/dev) berasal dari korpus asal dan BUKAN split proyek.",
+    "recommended_strategy": {
+      "method": "stratified_by_emotion",
+      "train": 0.7,
+      "validation": 0.15,
+      "test": 0.15,
+      "random_seed": 42,
+      "alternative": "stratified_k_fold_with_separate_holdout_test (disarankan karena fear=8, disgust=13, anger=18)",
+      "store_manifest_as": "split_manifest.csv (kolom: id, split)"
+    },
+    "rag_index_allowed_splits": [
+      "train"
+    ],
+    "rag_index_forbidden_splits": [
+      "validation",
+      "test"
+    ],
+    "reserved_policy_example_ids_rule": "ID berikut dikutip dalam dokumen kebijakan/guideline/contoh dan WAJIB ditempatkan di split train sebelum stratifikasi sisa data. Jika tidak, kutipannya harus dihapus dari indeks RAG.",
+    "reserved_policy_example_ids": [
+      "ind_dev_track_c_00013",
+      "ind_dev_track_c_00066",
+      "ind_dev_track_c_00089",
+      "ind_dev_track_c_00104",
+      "ind_dev_track_c_00124",
+      "ind_dev_track_c_00130",
+      "ind_dev_track_c_00150",
+      "ind_test_track_c_00002",
+      "ind_test_track_c_00011",
+      "ind_test_track_c_00032",
+      "ind_test_track_c_00058",
+      "ind_test_track_c_00073",
+      "ind_test_track_c_00087",
+      "ind_test_track_c_00101",
+      "ind_test_track_c_00107",
+      "ind_test_track_c_00128",
+      "ind_test_track_c_00139",
+      "ind_test_track_c_00149",
+      "ind_test_track_c_00162",
+      "ind_test_track_c_00176",
+      "ind_test_track_c_00183",
+      "ind_test_track_c_00185",
+      "ind_test_track_c_00189",
+      "ind_test_track_c_00191",
+      "ind_test_track_c_00198",
+      "ind_test_track_c_00201",
+      "ind_test_track_c_00204",
+      "ind_test_track_c_00211",
+      "ind_test_track_c_00250",
+      "ind_test_track_c_00274",
+      "ind_test_track_c_00276",
+      "ind_test_track_c_00300",
+      "ind_test_track_c_00329",
+      "ind_test_track_c_00373",
+      "ind_test_track_c_00376",
+      "ind_test_track_c_00420",
+      "ind_test_track_c_00421",
+      "ind_test_track_c_00460",
+      "ind_test_track_c_00471",
+      "ind_test_track_c_00475",
+      "ind_test_track_c_00502",
+      "ind_test_track_c_00514",
+      "ind_test_track_c_00517",
+      "ind_test_track_c_00521",
+      "ind_test_track_c_00526",
+      "ind_test_track_c_00541",
+      "ind_test_track_c_00557",
+      "ind_test_track_c_00592",
+      "ind_test_track_c_00617",
+      "ind_test_track_c_00638",
+      "ind_test_track_c_00651",
+      "ind_test_track_c_00654",
+      "ind_test_track_c_00662",
+      "ind_test_track_c_00668",
+      "ind_test_track_c_00689",
+      "ind_test_track_c_00701",
+      "ind_test_track_c_00712",
+      "ind_test_track_c_00713",
+      "ind_test_track_c_00736",
+      "ind_test_track_c_00774",
+      "ind_test_track_c_00799",
+      "ind_test_track_c_00800",
+      "ind_test_track_c_00802",
+      "ind_test_track_c_00833"
+    ]
+  },
+  "rag": {
+    "knowledge_components": {
+      "K1_label_definitions": {
+        "source": "label_policy_v1.md#2-4",
+        "indexable": true
+      },
+      "K2_decision_rules": {
+        "source": "label_policy_v1.md#5-8; annotation_guideline_v1.md#7-15",
+        "indexable": true
+      },
+      "K3_curated_examples": {
+        "source": "annotation_examples.json",
+        "indexable": "train_split_only"
+      },
+      "K4_dataset_examples": {
+        "source": "dataset_sentiment_final.csv",
+        "indexable": "train_split_only"
+      }
+    },
+    "required_chunk_metadata": [
+      "chunk_id",
+      "source_doc",
+      "section",
+      "label",
+      "label_policy_version",
+      "data_id",
+      "split"
+    ],
+    "example_retrieval": "label_balanced_top_k",
+    "evidence_validation": "verbatim_substring_of_input_text"
+  }
+}
