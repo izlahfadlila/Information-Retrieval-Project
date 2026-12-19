@@ -44,10 +44,17 @@ def retrieve_top_k(embed_model, collection, query_text: str, k: int):
     return ids, docs, dists, metas
 
 
-def build_b2_prompt(review_text: str, retrieved_docs: list[str], retrieved_ids: list[str]) -> str:
+def build_b2_prompt(
+    review_text: str,
+    retrieved_docs: list[str],
+    retrieved_ids: list[str],
+    retrieved_metas: list[dict] | None = None,
+) -> str:
     ctx_blocks = []
-    for i, (doc_id, doc) in enumerate(zip(retrieved_ids, retrieved_docs), start=1):
-        ctx_blocks.append(f"[Dokumen {i} | id={doc_id}]\n{doc.strip()}")
+    metas = retrieved_metas or [{} for _ in retrieved_ids]
+    for i, (doc_id, doc, meta) in enumerate(zip(retrieved_ids, retrieved_docs, metas), start=1):
+        content = (meta.get("prompt_context") or doc).strip()
+        ctx_blocks.append(f"[Dokumen {i} | id={doc_id}]\n{content}")
     context_str = "\n\n".join(ctx_blocks)
 
     return f"""Anda adalah analis NLP untuk ulasan e-commerce bahasa Indonesia (informal/campur bahasa).
@@ -59,12 +66,13 @@ Gunakan informasi referensi yang diambil dari basis pengetahuan berikut untuk me
 
 Aturan output:
 1. `sentimen`: HANYA pilih salah satu dari "positive", "negative", atau "abstain".
-2. `emosi`: JSON array `[...]` berisi satu atau lebih dari: "joy", "sadness", "anger", "disgust", "fear". Jangan gunakan label lain seperti "neutral" atau "disappointment".
+2. `emosi`: JSON array `[...]` berisi TEPAT 1 emosi dominan dari: "joy", "sadness", "anger", "disgust", "fear" (single-label, bukan lebih dari 1), atau `[]` jika emosi abstain. Jika `sentimen` = "abstain", `emosi` WAJIB `[]`. Jangan gunakan label lain seperti "neutral" atau "disappointment".
 3. `sentiment_evidence`: string kutipan persis dari teks ulasan.
 4. `emotion_evidence`: JSON array `[...]` berisi KUTIPAN PERSIS dari teks ulasan yang mendukung emosi (BUKAN nama label seperti "sadness" atau "anger"). Contoh salah: `["sadness"]`. Contoh benar: `["baterai cepat habis"]`.
-5. `guideline_version`: "v1.0".
-6. `abstain_reason`: null jika tidak abstain, atau string alasan jika abstain.
-7. Keluarkan HANYA satu objek JSON valid tanpa teks tambahan.
+5. `rationale`: alasan singkat (1-2 kalimat) yang mengacu pada bukti kutipan dan dokumen referensi.
+6. `guideline_version`: "v1.0".
+7. `abstain_reason`: null jika tidak abstain, atau string alasan jika abstain.
+8. Keluarkan HANYA satu objek JSON valid tanpa teks tambahan.
 
 Ulasan: {review_text}
 Output JSON:"""
@@ -158,8 +166,8 @@ def main():
     retrieved_cache = []
     for _, row in df.iterrows():
         q = str(row[text_col])
-        ids, docs, dists, _ = retrieve_top_k(embed_model, collection, q, k=args.k)
-        retrieved_cache.append((ids, docs, [round(float(d), 4) for d in dists]))
+        ids, docs, dists, metas = retrieve_top_k(embed_model, collection, q, k=args.k)
+        retrieved_cache.append((ids, docs, [round(float(d), 4) for d in dists], metas))
 
     prefix = f"B2_{args.tag}" if args.tag else f"B2_{args.split}_k{args.k}"
 
@@ -176,8 +184,8 @@ def main():
                 gold_sent = str(row.get("sentimen", "")).strip().lower()
                 gold_emo = str(row.get("emosi", "")).strip().lower()
 
-                r_ids, r_docs, r_dists = retrieved_cache[idx]
-                prompt = build_b2_prompt(review_text, r_docs, r_ids)
+                r_ids, r_docs, r_dists, r_metas = retrieved_cache[idx]
+                prompt = build_b2_prompt(review_text, r_docs, r_ids, r_metas)
                 raw_text, in_tok, out_tok, lat_ms = generate_one(model, tokenizer, prompt, seed)
                 latencies.append(lat_ms)
 

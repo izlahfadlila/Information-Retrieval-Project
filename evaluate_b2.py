@@ -87,7 +87,8 @@ def evaluate_jsonl(jsonl_path: Path, qrels: dict[str, dict[str, int]]):
     parse_ok = 0
     y_true_sent, y_pred_sent = [], []
     y_true_emo_bin, y_pred_emo_bin = [], []
-    sent_ev_ok, emo_ev_ok, ev_total = 0, 0, 0
+    sent_ev_ok, emo_ev_ok, ev_total_sent, ev_total_emo = 0, 0, 0, 0
+    abstain_sent, abstain_emo, abstain_violations = 0, 0, 0
     latencies, in_toks = [], []
     recalls, mrrs, ndcgs = [], [], []
 
@@ -120,10 +121,19 @@ def evaluate_jsonl(jsonl_path: Path, qrels: dict[str, dict[str, int]]):
             y_pred_sent.append(pred_s)
             y_pred_emo_bin.append([1 if c in pred_e_set else 0 for c in EMOTION_CLASSES])
 
-            if pred_s != "abstain":
-                ev_total += 1
+            if pred_s == "abstain":
+                abstain_sent += 1
+                if pred_e_set:
+                    abstain_violations += 1
+            else:
+                ev_total_sent += 1
                 if check_exact_span(parsed.get("sentiment_evidence"), text):
                     sent_ev_ok += 1
+
+            if not pred_e_set:
+                abstain_emo += 1
+            else:
+                ev_total_emo += 1
                 emo_evs = parsed.get("emotion_evidence") or []
                 if emo_evs and all(check_exact_span(ev, text) for ev in emo_evs):
                     emo_ev_ok += 1
@@ -140,8 +150,11 @@ def evaluate_jsonl(jsonl_path: Path, qrels: dict[str, dict[str, int]]):
         ),
         "emo_macro_f1": f1_score(y_true_emo_bin, y_pred_emo_bin, average="macro", zero_division=0),
         "emo_micro_f1": f1_score(y_true_emo_bin, y_pred_emo_bin, average="micro", zero_division=0),
-        "sent_ev_support": (sent_ev_ok / ev_total) if ev_total > 0 else 0.0,
-        "emo_ev_support": (emo_ev_ok / ev_total) if ev_total > 0 else 0.0,
+        "sent_ev_support": (sent_ev_ok / ev_total_sent) if ev_total_sent > 0 else 0.0,
+        "emo_ev_support": (emo_ev_ok / ev_total_emo) if ev_total_emo > 0 else 0.0,
+        "abstain_rate_sent": abstain_sent / n,
+        "abstain_rate_emo": abstain_emo / n,
+        "abstain_violations": abstain_violations,
         "ir_matched_q": len(recalls),
         "recall_at_k": float(np.mean(recalls)) if recalls else 0.0,
         "mrr_at_k": float(np.mean(mrrs)) if mrrs else 0.0,

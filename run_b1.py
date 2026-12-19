@@ -2,8 +2,14 @@ import json
 from pathlib import Path
 from llm_utils import run_experiment
 
-TEST_CSV = "/home/nadia/ProjectIR/data/test.csv"
-GUIDELINE_PATH = "/home/nadia/ProjectIR/label_policy_guideline.md"
+TEST_CSV = next(
+    (str(p) for p in [Path("data/splits/test.csv"), Path("/home/nadia/ProjectIR/data/test.csv")] if p.exists()),
+    "data/splits/test.csv",
+)
+GUIDELINE_PATH = next(
+    (str(p) for p in [Path("guideline/label_policy_guideline.md"), Path("label_policy_guideline.md"), Path("/home/nadia/ProjectIR/label_policy_guideline.md")] if p.exists()),
+    "guideline/label_policy_guideline.md",
+)
 
 FEW_SHOT_EXAMPLES = [
     {
@@ -88,11 +94,12 @@ Ikuti pedoman berikut secara ketat:
 
 Aturan format output:
 1. `sentimen`: "positive", "negative", atau "abstain".
-2. `emosi`: pilih satu atau lebih dari ["joy", "sadness", "anger", "disgust", "fear"].
-3. `sentiment_evidence` dan `emotion_evidence` WAJIB berupa kutipan persis dari teks ulasan.
-4. `emosi` dan `emotion_evidence` WAJIB berupa JSON array (list) dengan tanda kurung siku `[...]`, walaupun hanya ada 1 item.
+2. `emosi`: JSON array berisi TEPAT 1 emosi dominan dari ["joy", "sadness", "anger", "disgust", "fear"] (single-label, bukan lebih dari 1), atau `[]` jika emosi abstain. Jika `sentimen` = "abstain", `emosi` WAJIB `[]`.
+3. `sentiment_evidence` dan `emotion_evidence` WAJIB berupa kutipan persis dari teks ulasan (BUKAN nama label).
+4. `emosi` dan `emotion_evidence` WAJIB berupa JSON array `[...]`.
 5. `emosi` HANYA boleh berisi nilai persis dari: "joy", "sadness", "anger", "disgust", "fear". Jangan gunakan label lain seperti "neutral" atau "disappointment".
-6. Keluarkan HANYA JSON valid sesuai skema.
+6. `rationale`: penjelasan singkat (1 kalimat) yang merujuk bukti teks.
+7. Keluarkan HANYA JSON valid sesuai skema.
 
 Contoh:
 {few_shot_block}

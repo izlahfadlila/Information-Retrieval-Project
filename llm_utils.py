@@ -19,10 +19,13 @@ TOP_P = 0.9
 class SentimentEmotionOutput(BaseModel):
     sentimen: Literal["positive", "negative", "abstain"]
     emosi: List[Literal["joy", "sadness", "anger", "disgust", "fear"]] = Field(
-        default_factory=list
+        default_factory=list,
+        max_length=1,
     )
     sentiment_evidence: Optional[str] = None
     emotion_evidence: List[str] = Field(default_factory=list)
+    rationale: Optional[str] = None
+    confidence: Optional[float] = None
     guideline_version: str = "v1.0"
     abstain_reason: Optional[str] = None
 
@@ -62,8 +65,14 @@ def normalize_parsed_dict(data: dict) -> dict:
         emo_list = [str(e).strip().lower() for e in emo if str(e).strip()]
     else:
         emo_list = []
-    # Filter hanya ke 5 kelas baku & hapus duplikat (urutan tetap)
-    data["emosi"] = list(dict.fromkeys(e for e in emo_list if e in ALLOWED_EMOTIONS))
+    # Filter hanya ke 5 kelas baku, hapus duplikat, dan batasi single-label (maksimal 1 emosi)
+    unique_emos = list(dict.fromkeys(e for e in emo_list if e in ALLOWED_EMOTIONS))
+    data["emosi"] = unique_emos[:1]
+
+    # Aturan abstain asimetris: jika sentimen abstain, emosi wajib abstain ([])
+    if data.get("sentimen") == "abstain":
+        data["emosi"] = []
+        data["emotion_evidence"] = []
 
     # 4. Pastikan sentiment_evidence berupa string (atau None)
     se = data.get("sentiment_evidence")
@@ -74,12 +83,17 @@ def normalize_parsed_dict(data: dict) -> dict:
 
     # 5. Pastikan emotion_evidence berupa list of string
     ee = data.get("emotion_evidence")
-    if isinstance(ee, str):
+    if data.get("sentimen") == "abstain" or not data.get("emosi"):
+        data["emotion_evidence"] = []
+    elif isinstance(ee, str):
         data["emotion_evidence"] = [ee.strip()] if ee.strip() else []
     elif isinstance(ee, list):
         data["emotion_evidence"] = [str(x).strip() for x in ee if str(x).strip()]
     else:
         data["emotion_evidence"] = []
+
+    if data.get("rationale") is not None:
+        data["rationale"] = str(data["rationale"]).strip() or None
 
     return data
 
@@ -131,7 +145,7 @@ def run_experiment(
 ):
     df = pd.read_csv(test_csv_path)
     text_col = resolve_column(df, ["text", "Ulasan", "ulasan"])
-    id_col = resolve_column(df, ["text_id", "id", "Id Produk"], required=False)
+    id_col = resolve_column(df, ["instance_id", "text_id", "id", "Id Produk"], required=False)
     sent_col = resolve_column(df, ["sentiment", "sentimen"], required=False)
     emo_col = resolve_column(df, ["emotion_labels", "emosi"], required=False)
 
