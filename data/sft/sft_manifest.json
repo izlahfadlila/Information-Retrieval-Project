@@ -1,0 +1,30 @@
+{
+  "created_at": "2026-12-21T06:56:21.418854+00:00",
+  "seed": 42,
+  "weight_mode": "sqrt_norm",
+  "with_examples": false,
+  "test_split_used": false,
+  "train_rows": 782,
+  "val_rows": 100,
+  "class_counts": {
+    "joy": 350,
+    "sadness": 253,
+    "anger": 111,
+    "disgust": 46,
+    "fear": 22
+  },
+  "class_weights": {
+    "joy": 0.7382,
+    "sadness": 0.8683,
+    "anger": 1.3109,
+    "disgust": 2.0363,
+    "fear": 2.9445
+  },
+  "sha256": {
+    "data/splits/train.csv": "4c9fa0866eeda19270adc41750bf987d4229b75d26d1b90e96a11341503fbb55",
+    "data/splits/val.csv": "fb3e4ea3720e6c481f4c047958d5d63d8eba2b30ba0baa86dbf92790e8b1e2ad",
+    "data/sft/train_sft.jsonl": "ebabd9736da754ba588d29263ad602f71c97c4573b3f01111a31bd06a71c2a8b",
+    "data/sft/val_sft.jsonl": "67d5c2fa2c3b87e6a17b09252e02eb22c6999066ef21d6a32ebc132c6ab0ea32",
+    "data/sft/class_weights.json": "66a4695bad8f63e297ea51fc3645f5470ceb552c750e8146b13a173396a1f73f"
+  }
+}

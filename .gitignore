@@ -2,3 +2,8 @@ api_tokens.json
 # Python cache
 __pycache__/
 *.py[cod]
+# Large model weights & checkpoints
+adapters/*/checkpoints/
+.safetensors
+*.pt
+*.bin

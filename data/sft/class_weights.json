@@ -1,0 +1,20 @@
+{
+  "mode": "sqrt_norm",
+  "source_split": "data/splits/train.csv",
+  "total_train_rows": 782,
+  "class_counts": {
+    "joy": 350,
+    "sadness": 253,
+    "anger": 111,
+    "disgust": 46,
+    "fear": 22
+  },
+  "class_weights": {
+    "joy": 0.7382,
+    "sadness": 0.8683,
+    "anger": 1.3109,
+    "disgust": 2.0363,
+    "fear": 2.9445
+  },
+  "weighted_mean_check": 1.000011
+}
