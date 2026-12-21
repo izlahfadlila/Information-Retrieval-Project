@@ -513,6 +513,8 @@ def run_b4_experiment(
     abstain_threshold: float = 0.40,
     out_dir: Path = RESULTS_DIR,
     prefix_override: str = "",
+    config_id: str = "B4",
+    adapter_path: str | None = None,
 ) -> list[Path]:
     """Jalankan eksperimen B4 (juga dipakai langsung oleh skrip ablasi A3 dan A6)."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -521,7 +523,7 @@ def run_b4_experiment(
     verifier_enabled = verifier_mode == "on"
 
     output_paths: list[Path] = []
-    prefix = prefix_override or f"B4_{split}_{policy_mode}_ver{verifier_mode}_r{max_retries}"
+    prefix = prefix_override or f"{config_id}_{split}_{policy_mode}_ver{verifier_mode}_r{max_retries}"
 
     for seed in seeds:
         out_path = out_dir / f"{prefix}_seed{seed}.jsonl"
@@ -698,7 +700,8 @@ def run_b4_experiment(
 
                 retry_count = len(attempt_history) - 1
                 record = {
-                    "config_id": "B4",
+                    "config_id": config_id,
+                    "adapter_path": adapter_path,
                     "split": split,
                     "policy_mode": policy_mode,
                     "verifier_mode": verifier_mode,
@@ -709,7 +712,7 @@ def run_b4_experiment(
                     "seed": seed,
                     "model_name": MODEL_NAME,
                     "reranker_model": components["reranker_name"],
-                    "prompt_version": f"b4-{policy_mode}-ver{verifier_mode}-r{max_retries}",
+                    "prompt_version": f"{config_id.lower()}-{policy_mode}-ver{verifier_mode}-r{max_retries}",
                     "text_id": text_id,
                     "text": review_text,
                     "gold_sentimen": gold_sent,
