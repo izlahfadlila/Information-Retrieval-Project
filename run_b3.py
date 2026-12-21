@@ -30,8 +30,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from llm_utils import (
     SentimentEmotionOutput,
-    extract_json_block,
     normalize_parsed_dict,
+    parse_json_with_fallback,
 )
 
 MODEL_NAME = "Qwen/Qwen2.5-3B-Instruct"
@@ -233,8 +233,8 @@ Gunakan pedoman dan contoh referensi terverifikasi berikut untuk menentukan sent
 Aturan output:
 1. `sentimen`: HANYA pilih salah satu dari "positive", "negative", atau "abstain".
 2. `emosi`: JSON array `[...]` berisi TEPAT 1 emosi dominan dari: "joy", "sadness", "anger", "disgust", "fear" (single-label, bukan lebih dari 1), atau `[]` jika emosi abstain. Jika `sentimen` = "abstain", `emosi` WAJIB `[]`.
-3. `sentiment_evidence`: string kutipan persis dari teks ulasan.
-4. `emotion_evidence`: JSON array `[...]` berisi KUTIPAN PERSIS dari teks ulasan yang mendukung emosi (BUKAN nama label seperti "sadness").
+3. `sentiment_evidence`: string kutipan persis dari teks ulasan, TANPA tanda kutip tambahan di dalam string.
+4. `emotion_evidence`: JSON array `[...]` berisi KUTIPAN PERSIS dari teks ulasan yang mendukung emosi, TANPA tanda kutip tambahan di dalam string (BUKAN nama label seperti "sadness").
 5. `rationale`: alasan singkat (1-2 kalimat) yang mengacu pada bukti teks dan pedoman.
 6. `guideline_version`: "v1.0".
 7. `abstain_reason`: null jika tidak abstain, atau string alasan jika abstain.
@@ -355,9 +355,10 @@ def main():
                 raw_text, in_tok, out_tok, gen_ms = generate_one(model, tokenizer, prompt, seed)
 
                 parsed_json, parse_ok, parse_error = None, False, None
+                used_fallback = False
                 try:
-                    candidate = extract_json_block(raw_text)
-                    clean_dict = normalize_parsed_dict(json.loads(candidate))
+                    raw_dict, used_fallback = parse_json_with_fallback(raw_text)
+                    clean_dict = normalize_parsed_dict(raw_dict)
                     validated = SentimentEmotionOutput.model_validate(clean_dict)
                     parsed_json = validated.model_dump()
                     parse_ok = True
@@ -386,6 +387,7 @@ def main():
                     "raw_output": raw_text,
                     "parsed": parsed_json,
                     "parse_ok": parse_ok,
+                    "used_json_fallback": used_fallback,
                     "parse_error": parse_error,
                     "input_tokens": in_tok,
                     "output_tokens": out_tok,

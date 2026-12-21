@@ -25,7 +25,11 @@ from sklearn.metrics import f1_score
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from evaluate_b3 import EMOTION_CLASSES, SENTIMENT_CLASSES, check_exact_span
-from llm_utils import SentimentEmotionOutput, extract_json_block, normalize_parsed_dict
+from llm_utils import (
+    SentimentEmotionOutput,
+    normalize_parsed_dict,
+    parse_json_with_fallback,
+)
 from run_b3 import (
     CORPUS_PATH,
     MANIFEST_PATH,
@@ -107,8 +111,8 @@ Gunakan pedoman dan contoh referensi terverifikasi berikut untuk menentukan sent
 Aturan output:
 1. `sentimen`: HANYA pilih salah satu dari "positive", "negative", atau "abstain".
 2. `emosi`: JSON array `[...]` berisi TEPAT 1 emosi dominan dari: "joy", "sadness", "anger", "disgust", "fear" (single-label), atau `[]` jika emosi abstain. Jika `sentimen` = "abstain", `emosi` WAJIB `[]`.
-3. `sentiment_evidence`: string kutipan persis dari teks ulasan.
-4. `emotion_evidence`: JSON array `[...]` berisi KUTIPAN PERSIS dari teks ulasan (BUKAN nama label).
+3. `sentiment_evidence`: string kutipan persis dari teks ulasan, TANPA tanda kutip tambahan di dalam string.
+4. `emotion_evidence`: JSON array `[...]` berisi KUTIPAN PERSIS dari teks ulasan, TANPA tanda kutip tambahan di dalam string (BUKAN nama label).
 5. `rationale`: alasan singkat (1-2 kalimat) yang mengacu pada bukti teks dan pedoman.
 6. `guideline_version`: "v1.0".
 7. `abstain_reason`: null jika tidak abstain, atau string alasan jika abstain.
@@ -193,9 +197,10 @@ def main():
                     y_true_s.append(gold_s)
                     y_true_e.append([1 if c == gold_e else 0 for c in EMOTION_CLASSES])
 
-                    parsed_json, parse_ok = None, False
+                    parsed_json, parse_ok, used_fallback = None, False, False
                     try:
-                        clean = normalize_parsed_dict(json.loads(extract_json_block(raw_text)))
+                        raw_dict, used_fallback = parse_json_with_fallback(raw_text)
+                        clean = normalize_parsed_dict(raw_dict)
                         parsed_json = SentimentEmotionOutput.model_validate(clean).model_dump()
                         parse_ok = True
                         parse_ok_cnt += 1
@@ -222,12 +227,17 @@ def main():
 
                     fout.write(json.dumps({
                         "instance_id": str(row.get("instance_id", idx)),
+                        "text": ulasan,
+                        "gold_sentimen": gold_s,
+                        "gold_emosi": gold_e,
                         "budget_tokens": budget,
                         "seed": seed,
                         "used_policy_ids": used_pol,
                         "used_train_ids": used_tr,
+                        "raw_output": raw_text,
                         "parsed": parsed_json,
                         "parse_ok": parse_ok,
+                        "used_json_fallback": used_fallback,
                         "input_tokens": in_tok,
                         "output_tokens": out_tok,
                         "latency_ms": tot_lat,

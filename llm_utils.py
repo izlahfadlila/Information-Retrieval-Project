@@ -1,3 +1,4 @@
+import ast
 import json
 import re
 import time
@@ -30,6 +31,45 @@ class SentimentEmotionOutput(BaseModel):
     abstain_reason: Optional[str] = None
 
 ALLOWED_EMOTIONS = {"joy", "sadness", "anger", "disgust", "fear"}
+
+
+def strip_outer_quotes(value: str) -> str:
+    """Hapus tanda kutip pembungkus berlebih dari evidence span tanpa mengubah isi teks."""
+    s = str(value).strip()
+    while len(s) >= 2 and (
+        (s[0] == '"' and s[-1] == '"')
+        or (s[0] == "'" and s[-1] == "'")
+        or (s[0] == "\u201c" and s[-1] == "\u201d")
+        or (s[0] == "\u2018" and s[-1] == "\u2019")
+    ):
+        s = s[1:-1].strip()
+    return s
+
+
+def parse_json_with_fallback(raw_text: str) -> tuple[dict, bool]:
+    """Parse objek JSON dari output LLM dengan fallback ast.literal_eval untuk kutip tunggal.
+
+    Mengembalikan (parsed_dict, used_fallback).
+    """
+    candidate = extract_json_block(raw_text)
+    try:
+        parsed = json.loads(candidate)
+        if not isinstance(parsed, dict):
+            raise ValueError("Output JSON bukan objek dictionary.")
+        return parsed, False
+    except ValueError:
+        py_candidate = re.sub(
+            r'([:\[,]\s*)(null|true|false)\b',
+            lambda m: m.group(1) + {"null": "None", "true": "True", "false": "False"}[m.group(2)],
+            candidate,
+        )
+        try:
+            parsed = ast.literal_eval(py_candidate)
+        except (ValueError, SyntaxError) as exc:
+            raise ValueError(f"JSON & fallback literal_eval gagal: {exc}") from exc
+        if not isinstance(parsed, dict):
+            raise ValueError("Output fallback bukan objek dictionary.")
+        return parsed, True
 
 
 def normalize_parsed_dict(data: dict) -> dict:
@@ -74,21 +114,23 @@ def normalize_parsed_dict(data: dict) -> dict:
         data["emosi"] = []
         data["emotion_evidence"] = []
 
-    # 4. Pastikan sentiment_evidence berupa string (atau None)
+    # 4. Pastikan sentiment_evidence berupa string bersih tanpa kutip pembungkus berlebih (atau None)
     se = data.get("sentiment_evidence")
     if isinstance(se, list):
-        data["sentiment_evidence"] = " ".join(str(x) for x in se if x).strip() or None
+        data["sentiment_evidence"] = strip_outer_quotes(" ".join(str(x) for x in se if x)) or None
     elif isinstance(se, str):
-        data["sentiment_evidence"] = se.strip() or None
+        data["sentiment_evidence"] = strip_outer_quotes(se) or None
 
-    # 5. Pastikan emotion_evidence berupa list of string
+    # 5. Pastikan emotion_evidence berupa list of string bersih tanpa kutip pembungkus berlebih
     ee = data.get("emotion_evidence")
     if data.get("sentimen") == "abstain" or not data.get("emosi"):
         data["emotion_evidence"] = []
     elif isinstance(ee, str):
-        data["emotion_evidence"] = [ee.strip()] if ee.strip() else []
+        cleaned = strip_outer_quotes(ee)
+        data["emotion_evidence"] = [cleaned] if cleaned else []
     elif isinstance(ee, list):
-        data["emotion_evidence"] = [str(x).strip() for x in ee if str(x).strip()]
+        cleaned_list = [strip_outer_quotes(x) for x in ee if str(x).strip()]
+        data["emotion_evidence"] = [x for x in cleaned_list if x]
     else:
         data["emotion_evidence"] = []
 

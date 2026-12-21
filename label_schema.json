@@ -1,12 +1,13 @@
 {
   "schema_name": "evidence_aware_sentiment_emotion_label_schema",
-  "schema_version": "1.0.0",
-  "label_policy_version": "1.0.0",
-  "label_policy_document": "label_policy_v1.md",
-  "annotation_guideline_document": "annotation_guideline_v1.md",
+  "schema_version": "1.1.0",
+  "label_policy_version": "v1.0",
+  "label_policy_document": "guideline/label_policy_guideline.md",
+  "annotation_guideline_document": "guideline/label_policy_guideline.md",
   "created_at": "2026-12-18",
+  "updated_at": "2026-12-21",
   "language": "id",
-  "domain": "Komentar YouTube berbahasa Indonesia (dengan campuran Jawa, Sunda, dan Inggris)",
+  "domain": "Ulasan e-commerce berbahasa Indonesia (informal/campur bahasa)",
   "tasks": {
     "sentiment": {
       "type": "single_label_multiclass",
@@ -123,10 +124,19 @@
     }
   },
   "source_data": {
-    "primary_file": "dataset_sentiment_final.csv",
+    "primary_file": "FIXXX_merged_emotion_evidence_clean.csv",
     "encoding": "utf-8-sig",
     "delimiter": ",",
-    "num_rows": 418,
+    "num_rows": 982,
+    "splits": {
+      "train": "data/splits/train.csv (782 rows)",
+      "validation": "data/splits/val.csv (100 rows)",
+      "test": "data/splits/test.csv (100 rows)",
+      "benchmark": "benchmark/benchmark.csv (100 rows)",
+      "manifest": "benchmark/split_manifest.csv (982 rows)",
+      "hashes": "benchmark/dataset_hashes.txt"
+    },
+    "legacy_note": "Metadata skema awal (418 baris YouTube, dataset_sentiment_final.csv, label_policy_v1.md) sudah digantikan oleh dataset ulasan e-commerce 982 baris dan guideline/label_policy_guideline.md (v1.0).",
     "columns": {
       "id": {
         "canonical_name": "id",

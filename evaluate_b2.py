@@ -5,7 +5,15 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from pydantic import ValidationError
 from sklearn.metrics import f1_score
+
+from llm_utils import (
+    SentimentEmotionOutput,
+    normalize_parsed_dict,
+    parse_json_with_fallback,
+    strip_outer_quotes,
+)
 
 EMOTION_CLASSES = ["joy", "sadness", "anger", "disgust", "fear"]
 SENTIMENT_CLASSES = ["positive", "negative"]
@@ -18,7 +26,7 @@ def norm_text(s: str) -> str:
 def check_exact_span(span, text: str) -> bool:
     if not span:
         return False
-    return norm_text(span) in norm_text(text)
+    return norm_text(strip_outer_quotes(span)) in norm_text(text)
 
 
 def load_qrels(qrels_path: Path) -> dict[str, dict[str, int]]:
@@ -84,7 +92,9 @@ def evaluate_jsonl(jsonl_path: Path, qrels: dict[str, dict[str, int]]):
         return None
 
     k = int(records[0].get("top_k", 5))
+    strict_parse_ok = 0
     parse_ok = 0
+    recovered_count = 0
     y_true_sent, y_pred_sent = [], []
     y_true_emo_bin, y_pred_emo_bin = [], []
     sent_ev_ok, emo_ev_ok, ev_total_sent, ev_total_emo = 0, 0, 0, 0
@@ -112,9 +122,24 @@ def evaluate_jsonl(jsonl_path: Path, qrels: dict[str, dict[str, int]]):
                 mrrs.append(ir_m[1])
                 ndcgs.append(ir_m[2])
 
-        # Evaluasi Generasi
-        parsed = r.get("parsed")
-        if r.get("parse_ok") and parsed:
+        # Evaluasi Generasi (re-parse dari raw_output agar konsisten dengan strict & fallback)
+        if r.get("parse_ok"):
+            strict_parse_ok += 1
+
+        parsed = None
+        if r.get("raw_output"):
+            try:
+                raw_dict, used_fb = parse_json_with_fallback(r["raw_output"])
+                clean_dict = normalize_parsed_dict(raw_dict)
+                parsed = SentimentEmotionOutput.model_validate(clean_dict).model_dump()
+                if used_fb:
+                    recovered_count += 1
+            except (ValidationError, ValueError, TypeError):
+                parsed = None
+        elif r.get("parse_ok") and r.get("parsed"):
+            parsed = normalize_parsed_dict(dict(r["parsed"]))
+
+        if parsed:
             parse_ok += 1
             pred_s = str(parsed.get("sentimen", "")).strip().lower()
             pred_e_set = {str(e).strip().lower() for e in (parsed.get("emosi") or [])}
@@ -144,7 +169,9 @@ def evaluate_jsonl(jsonl_path: Path, qrels: dict[str, dict[str, int]]):
     return {
         "file": jsonl_path.name,
         "k": k,
+        "strict_parse_rate": strict_parse_ok / n,
         "parse_rate": parse_ok / n,
+        "recovered_json_count": recovered_count,
         "sent_macro_f1": f1_score(
             y_true_sent, y_pred_sent, labels=SENTIMENT_CLASSES, average="macro", zero_division=0
         ),

@@ -7,7 +7,12 @@ import pandas as pd
 from pydantic import ValidationError
 from sklearn.metrics import f1_score
 
-from llm_utils import SentimentEmotionOutput, extract_json_block, normalize_parsed_dict
+from llm_utils import (
+    SentimentEmotionOutput,
+    normalize_parsed_dict,
+    parse_json_with_fallback,
+    strip_outer_quotes,
+)
 
 RUNS_DIR = Path("results/runs")
 CONFIGS = ["B0", "B1"]
@@ -22,7 +27,7 @@ def norm_text(s: str) -> str:
 def check_exact_span(span, text: str) -> bool:
     if not span:
         return False
-    return norm_text(span) in norm_text(text)
+    return norm_text(strip_outer_quotes(span)) in norm_text(text)
 
 
 def evaluate_file(jsonl_path: Path):
@@ -60,11 +65,10 @@ def evaluate_file(jsonl_path: Path):
         if r.get("parse_ok"):
             strict_ok += 1
 
-        # Parse ulang dari raw_output dengan normalisasi alias
+        # Parse ulang dari raw_output dengan fallback parser + normalisasi alias & kutip
         parsed_norm = None
         try:
-            candidate = extract_json_block(r.get("raw_output", ""))
-            raw_dict = json.loads(candidate)
+            raw_dict, _ = parse_json_with_fallback(r.get("raw_output", ""))
             clean_dict = normalize_parsed_dict(raw_dict)
             validated = SentimentEmotionOutput.model_validate(clean_dict)
             parsed_norm = validated.model_dump()
