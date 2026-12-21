@@ -4,6 +4,6 @@ __pycache__/
 *.py[cod]
 # Large model weights & checkpoints
 adapters/*/checkpoints/
-.safetensors
+*.safetensors
 *.pt
 *.bin
