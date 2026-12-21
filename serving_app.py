@@ -20,19 +20,21 @@ Cara menjalankan:
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 import os
 import re
+import statistics
 import time
 import uuid
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-import pandas as pd
 from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -473,6 +475,13 @@ app = FastAPI(
     version="1.0.0",
     description="API demo proyek Evidence-Aware Sentiment & Emotion (Use Case B).",
 )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 engine = ServingEngine()
 
 
@@ -482,18 +491,33 @@ class AnalyzeRequest(BaseModel):
     as_of: str = Field(default_factory=lambda: date.today().isoformat(), pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
-def _safe_mean(df: pd.DataFrame, col: str) -> float:
-    return round(float(df[col].mean()), 4) if (not df.empty and col in df.columns) else 0.0
+def _safe_mean(rows: list[dict[str, str]], col: str) -> float:
+    vals = []
+    for r in rows:
+        try:
+            if col in r and r[col] != "":
+                vals.append(float(r[col]))
+        except ValueError:
+            pass
+    return round(statistics.mean(vals), 4) if vals else 0.0
 
 
-def _safe_std(df: pd.DataFrame, col: str) -> float:
-    return round(float(df[col].std(ddof=0)), 4) if (not df.empty and col in df.columns) else 0.0
+def _safe_std(rows: list[dict[str, str]], col: str) -> float:
+    vals = []
+    for r in rows:
+        try:
+            if col in r and r[col] != "":
+                vals.append(float(r[col]))
+        except ValueError:
+            pass
+    return round(statistics.pstdev(vals), 4) if len(vals) >= 1 else 0.0
 
 
-def _read_csv_safe(path: Path) -> pd.DataFrame:
+def _read_csv_safe(path: Path) -> list[dict[str, str]]:
     if not path.exists():
-        return pd.DataFrame()
-    return pd.read_csv(path)
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
 
 
 @app.get("/")
@@ -538,13 +562,13 @@ def get_benchmarks():
     b3 = _read_csv_safe(BASE_DIR / "results/runs/eval_b3_test_summary.csv")
     b4 = _read_csv_safe(BASE_DIR / "results/runs/eval_b4_test_summary.csv")
     a4 = _read_csv_safe(BASE_DIR / "experiments/a4/a4_summary.csv")
-    b5 = a4[a4["ablation_variant"] == "lora_B5"] if not a4.empty else pd.DataFrame()
+    b5 = [r for r in a4 if r.get("ablation_variant") == "lora_B5"]
     b6 = _read_csv_safe(BASE_DIR / "results/runs/eval_b6_test_summary.csv")
     rt = _read_csv_safe(BASE_DIR / "experiments/redteam/redteam_results.csv")
 
     configs = [
-        ("B0", "Direct LLM (Zero-shot)", b01[b01["config"] == "B0"] if not b01.empty else pd.DataFrame(), "avg_latency_ms"),
-        ("B1", "Prompted LLM (Few-shot)", b01[b01["config"] == "B1"] if not b01.empty else pd.DataFrame(), "avg_latency_ms"),
+        ("B0", "Direct LLM (Zero-shot)", [r for r in b01 if r.get("config") == "B0"], "avg_latency_ms"),
+        ("B1", "Prompted LLM (Few-shot)", [r for r in b01 if r.get("config") == "B1"], "avg_latency_ms"),
         ("B2", "Naive RAG (Dense)", b2, "avg_lat_ms"),
         ("B3", "Hybrid RAG (BM25+Dense+Rerank)", b3, "avg_lat_ms"),
         ("B4", "Adaptive / Self-Corrective RAG", b4, "avg_lat_ms"),
@@ -552,31 +576,33 @@ def get_benchmarks():
         ("B6", "Guarded Agentic LLM (Parent B5)", b6, "avg_lat_ms"),
     ]
     b_rows = []
-    for code, desc, df, lat_col in configs:
-        if df.empty:
+    for code, desc, rows, lat_col in configs:
+        if not rows:
             continue
         b_rows.append(
             {
                 "config": code,
                 "label": desc,
-                "sent_macro_f1": _safe_mean(df, "sent_macro_f1"),
-                "sent_std": _safe_std(df, "sent_macro_f1"),
-                "emo_macro_f1": _safe_mean(df, "emo_macro_f1"),
-                "emo_std": _safe_std(df, "emo_macro_f1"),
-                "emo_micro_f1": _safe_mean(df, "emo_micro_f1"),
-                "sent_ev_support": _safe_mean(df, "sent_ev_support"),
-                "emo_ev_support": _safe_mean(df, "emo_ev_support"),
-                "abstain_rate_emo": _safe_mean(df, "abstain_rate_emo"),
-                "avg_latency_ms": round(_safe_mean(df, lat_col), 1),
+                "sent_macro_f1": _safe_mean(rows, "sent_macro_f1"),
+                "sent_std": _safe_std(rows, "sent_macro_f1"),
+                "emo_macro_f1": _safe_mean(rows, "emo_macro_f1"),
+                "emo_std": _safe_std(rows, "emo_macro_f1"),
+                "emo_micro_f1": _safe_mean(rows, "emo_micro_f1"),
+                "sent_ev_support": _safe_mean(rows, "sent_ev_support"),
+                "emo_ev_support": _safe_mean(rows, "emo_ev_support"),
+                "abstain_rate_emo": _safe_mean(rows, "abstain_rate_emo"),
+                "avg_latency_ms": round(_safe_mean(rows, lat_col), 1),
             }
         )
 
     redteam_summary = []
-    if not rt.empty:
-        for cat, grp in rt.groupby("category"):
-            passed = int(grp["mitigated_pass"].sum())
-            total = int(len(grp))
-            redteam_summary.append({"category": str(cat), "passed": passed, "total": total})
+    if rt:
+        rt_groups: dict[str, list[dict[str, str]]] = defaultdict(list)
+        for r in rt:
+            rt_groups[str(r.get("category", "other"))].append(r)
+        for cat, grp in rt_groups.items():
+            passed = sum(1 for g in grp if str(g.get("mitigated_pass", "")).strip().lower() == "true")
+            redteam_summary.append({"category": cat, "passed": passed, "total": len(grp)})
 
     ablations = [
         {"id": "A1", "focus": "Chunking (fixed vs heading vs hierarchical)", "finding": "Hierarchical unggul di R@5 (0.790 vs 0.485), trade-off panjang konteks."},

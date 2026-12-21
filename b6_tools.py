@@ -18,7 +18,18 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field, ValidationError
 
-from llm_utils import strip_outer_quotes
+try:
+    from llm_utils import strip_outer_quotes
+except Exception:
+    def strip_outer_quotes(value: str) -> str:
+        s = str(value).strip()
+        while len(s) >= 2 and (
+            (s[0] == '"' and s[-1] == '"')
+            or (s[0] == "'" and s[-1] == "'")
+            or (s[0] == "\u201c" and s[-1] == "\u201d")
+        ):
+            s = s[1:-1].strip()
+        return s
 
 ACTIVE_GUIDELINE_VERSION = "v1.0"
 GUIDELINE_EFFECTIVE_FROM = "2026-12-01"
