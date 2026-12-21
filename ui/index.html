@@ -616,14 +616,12 @@
   <div class="container">
     <header>
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">IR</div>
         <div>
           <h1>Analisis Sentimen & Emosi Ulasan Produk</h1>
           <p>Deteksi sentimen, emosi dominan, dan kutipan bukti langsung dari ulasan produk.</p>
         </div>
       </div>
       <div id="healthPill" class="status-pill">
-        <span class="dot"></span>
         <span id="healthText">Memeriksa layanan...</span>
       </div>
     </header>
@@ -830,11 +828,11 @@
         banner.style.display = 'none';
         if (data.mode === 'b6_live') {
           pill.className = 'status-pill';
-          text.textContent = 'Terhubung: B6 Live';
+          text.textContent = 'Aktif: B6 Live (LoRA B5)';
           note.style.display = 'none';
         } else {
           pill.className = 'status-pill fallback';
-          text.textContent = 'Terhubung: Mode Fallback';
+          text.textContent = 'Aktif: Mode Fallback';
           note.textContent = (data.fallback_reason || 'Berjalan di mode fallback lokal.') + ' Pengecekan keamanan, masking PII, pemeriksaan versi, dan pencarian BM25 tetap aktif.';
           note.style.display = 'block';
         }
