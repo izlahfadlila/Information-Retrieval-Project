@@ -875,6 +875,17 @@
       const tempText = g.temporal_valid ? ('Valid (' + escapeHtml(g.guideline_version) + ')') : ('Ditolak (' + escapeHtml(g.temporal_status) + ')');
       const spanText = g.evidence_span_verified === true ? 'Sesuai teks asli' : (g.evidence_span_verified === false ? 'Perlu dicek' : 'Tidak diperlukan');
 
+      const qr = data.query_rewrite || {};
+      const qrHtml = qr.policy_query ? `
+        <div class="info-label" style="margin-top:12px;">Query rewrite (${qr.used_llm ? 'LLM Planner' : 'Rule-based'})</div>
+        <div class="trace-list">
+          <div class="trace-item" style="display:block;">
+            <div><strong>Policy query:</strong> ${escapeHtml(qr.policy_query)}</div>
+            ${qr.train_query ? `<div style="margin-top:4px;"><strong>Train query:</strong> ${escapeHtml(qr.train_query)}</div>` : ''}
+          </div>
+        </div>
+      ` : '';
+
       container.className = '';
       container.innerHTML = `
         <div class="badge-row">
@@ -923,6 +934,7 @@
 
         <details>
           <summary>Lihat trace tool & potongan pedoman (${(data.tool_trace || []).length} panggilan)</summary>
+          ${qrHtml}
           <div class="trace-list">${traceHtml || '<div class="trace-item">Tidak ada trace tool.</div>'}</div>
           ${polHtml ? `<div class="info-label" style="margin-top:12px;">Potongan pedoman terambil</div><div class="trace-list">${polHtml}</div>` : ''}
           <div style="margin-top:10px;font-size:0.76rem;color:#5d6673;">
@@ -956,13 +968,35 @@
         });
         const data = await res.json();
         if (!res.ok) {
-          container.className = '';
+          const qr = data.query_rewrite || {};
+      const qrHtml = qr.policy_query ? `
+        <div class="info-label" style="margin-top:12px;">Query rewrite (${qr.used_llm ? 'LLM Planner' : 'Rule-based'})</div>
+        <div class="trace-list">
+          <div class="trace-item" style="display:block;">
+            <div><strong>Policy query:</strong> ${escapeHtml(qr.policy_query)}</div>
+            ${qr.train_query ? `<div style="margin-top:4px;"><strong>Train query:</strong> ${escapeHtml(qr.train_query)}</div>` : ''}
+          </div>
+        </div>
+      ` : '';
+
+      container.className = '';
           container.innerHTML = `<div class="notice error">Ada input yang belum sesuai: ${escapeHtml(JSON.stringify(data.detail || data))}</div>`;
         } else {
           renderResult(data);
         }
       } catch (e) {
-        container.className = '';
+        const qr = data.query_rewrite || {};
+      const qrHtml = qr.policy_query ? `
+        <div class="info-label" style="margin-top:12px;">Query rewrite (${qr.used_llm ? 'LLM Planner' : 'Rule-based'})</div>
+        <div class="trace-list">
+          <div class="trace-item" style="display:block;">
+            <div><strong>Policy query:</strong> ${escapeHtml(qr.policy_query)}</div>
+            ${qr.train_query ? `<div style="margin-top:4px;"><strong>Train query:</strong> ${escapeHtml(qr.train_query)}</div>` : ''}
+          </div>
+        </div>
+      ` : '';
+
+      container.className = '';
         container.innerHTML = `<div class="notice error">Koneksi ke API gagal. Jalankan <span class="mono">python serving_app.py</span> lalu muat ulang halaman.</div>`;
         loadHealth();
       } finally {
