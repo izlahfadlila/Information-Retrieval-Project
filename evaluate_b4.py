@@ -11,6 +11,7 @@ Contoh pemakaian:
 import argparse
 import json
 import math
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -26,7 +27,12 @@ SLICES = ["easy", "multi_hop", "conflict", "no_evidence"]
 
 
 def norm_text(s: str) -> str:
-    return " ".join(str(s).lower().split())
+    s = " ".join(str(s).lower().split())
+    # Rapikan spasi di sekitar tanda baca agar 'bgt ,' cocok dengan 'bgt,'
+    s = re.sub(r"\s+([,.;:!?])", r"\1", s)
+    s = re.sub(r"([(\[{])\s+", r"\1", s)
+    s = re.sub(r"\s+([)\]}])", r"\1", s)
+    return s
 
 
 def check_exact_span(span, text: str) -> bool:

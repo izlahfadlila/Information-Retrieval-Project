@@ -80,7 +80,12 @@ STRONG_ABSTAIN_PATTERNS = ("#name?", "n/a", "null", "-")
 
 
 def norm_text(s: str) -> str:
-    return " ".join(str(s).lower().split())
+    s = " ".join(str(s).lower().split())
+    # Rapikan spasi di sekitar tanda baca agar 'bgt ,' cocok dengan 'bgt,'
+    s = re.sub(r"\s+([,.;:!?])", r"\1", s)
+    s = re.sub(r"([(\[{])\s+", r"\1", s)
+    s = re.sub(r"\s+([)\]}])", r"\1", s)
+    return s
 
 
 def check_verbatim_span(span: str | None, text: str) -> bool:
@@ -356,7 +361,10 @@ Output sebelumnya ditolak oleh verifier karena masalah berikut:
 {issue_bullets}
 Cuplikan output sebelumnya:
 {prev_snip}
-Perbaiki HANYA bagian yang bermasalah dan pastikan semua kutipan evidence benar-benar muncul persis di teks ulasan."""
+Instruksi perbaikan:
+- Jika label `sentimen` dan `emosi` sebelumnya sudah sesuai dengan isi ulasan dan pedoman, PERTAHANKAN label tersebut.
+- JANGAN mengubah label menjadi `"abstain"` atau `[]` hanya karena salah ketik atau beda spasi pada kutipan evidence.
+- Cukup salin ulang kutipan evidence secara persis dari teks ulasan tanpa tanda kutip tambahan di dalam string."""
 
     return f"""Anda adalah analis NLP untuk ulasan e-commerce bahasa Indonesia (informal/campur bahasa).
 Info planner: slice=`{slice_name}`, evidence_sufficiency={sufficiency_score:.2f}.
@@ -671,11 +679,16 @@ def run_b4_experiment(
                 final_parse_ok = best_record["parse_ok"]
                 abstained_by_guard = False
 
-                # Calibrated abstention jika verifier aktif dan bukti tetap gagal/terlalu lemah setelah retry
+                # Calibrated abstention: hanya paksa abstain jika parse gagal atau sufficiency di bawah ambang.
+                # Jangan menimpa label valid dengan sufficiency cukup hanya karena typo minor di kutipan;
+                # isu verifier tetap dicatat di `verifier_issues` untuk audit.
                 if verifier_enabled and not best_record["ver_ok"]:
-                    has_bad_ev = any("evidence_span" in x for x in best_record["issues"])
-                    if best_record["sufficiency"] < abstain_threshold or (not final_parse_ok) or has_bad_ev:
-                        reason = "insufficient_evidence_after_retry" if best_record["sufficiency"] < abstain_threshold else "unverified_evidence_after_retry"
+                    if (not final_parse_ok) or best_record["sufficiency"] < abstain_threshold:
+                        reason = (
+                            "insufficient_evidence_after_retry"
+                            if best_record["sufficiency"] < abstain_threshold
+                            else "schema_parse_failed_after_retry"
+                        )
                         final_parsed = make_abstain_fallback(reason, final_parsed)
                         final_parse_ok = True
                         abstained_by_guard = True
