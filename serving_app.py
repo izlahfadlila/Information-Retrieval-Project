@@ -121,12 +121,106 @@ EMO_LEX = {
 NEGATION_WORDS = {"tidak", "tdk", "tak", "gak", "ga", "gk", "nggak", "ngga", "enggak", "engga", "bukan", "belum", "blm", "kurang", "not", "no"}
 CONTRAST_WORDS = {"tapi", "tetapi", "namun", "cuma", "walaupun", "padahal", "tp", "malah"}
 
+INFIX_SLANG_MAP = {
+    "buagus": "bagus",
+    "cuepet": "cepat",
+    "cuepat": "cepat",
+    "muantap": "mantap",
+    "muantab": "mantap",
+    "luama": "lama",
+    "buanget": "banget",
+    "juelek": "jelek",
+    "kueren": "keren",
+    "muahal": "mahal",
+    "muurah": "murah",
+    "suedih": "sedih",
+    "puarah": "parah",
+    "ruapi": "rapi",
+    "ruapih": "rapi",
+    "kuencang": "kencang",
+    "kuenceng": "kencang",
+    "suuka": "suka",
+    "kuecewa": "kecewa",
+    "muarus": "marah",
+    "muarah": "marah",
+    "ruusak": "rusak",
+    "guampang": "gampang",
+    "muulus": "mulus",
+    "buusuk": "busuk",
+    "suebel": "sebel",
+    "kuesel": "kesal",
+    "ngueri": "ngeri",
+    "tuakut": "takut",
+    "buohong": "bohong",
+    "guagal": "gagal",
+    "cuacat": "cacat",
+    "buocor": "bocor",
+    "puatah": "patah",
+    "puool": "banget",
+    "puol": "banget",
+}
+_REAL_CUV_WORDS = {
+    "buah", "buang", "buat", "buaya", "cuaca", "cuan", "cuci", "dua", "duet",
+    "juara", "jual", "kualitas", "kuasa", "kuat", "kue", "luar", "luas",
+    "muak", "muara", "muat", "puas", "puasa", "ruang", "ruas",
+    "suami", "suap", "suara", "suatu", "tuan", "tuang", "uang",
+}
+_KNOWN_NORM_TARGETS = (
+    POS_LEX
+    | NEGATION_WORDS
+    | CONTRAST_WORDS
+    | set().union(*EMO_LEX.values())
+    | {
+        "banget", "mahal", "gampang", "rusak", "jelek", "kecewa", "error", "palsu",
+        "basi", "lama", "parah", "gagal", "cacat", "patah", "copot", "karatan",
+        "kotor", "hancur", "ancur", "emosi", "penipuan", "bohong", "nyesel",
+        "kapok", "buruk", "meledak", "takut", "khawatir", "ngeri", "bahaya",
+    }
+)
+
+
+def normalize_token_for_matching(tok: str) -> str:
+    """Normalisasi huruf berulang dan sisipan -u- untuk pencocokan query/slice (bukan untuk span verbatim)."""
+    # 1. Ringkas huruf berulang >=3 (mis. baguuuus -> bagus, buaguuus -> buagus)
+    collapsed3 = re.sub(r"([a-z])\1{2,}", r"\1", tok)
+    if collapsed3 in INFIX_SLANG_MAP:
+        return INFIX_SLANG_MAP[collapsed3]
+    if collapsed3 in _KNOWN_NORM_TARGETS:
+        return collapsed3
+
+    # 2. Ringkas huruf berulang >=2 jika hasilnya adalah kata leksikon/slang yang dikenal (mis. baguus -> bagus, puuas -> puas)
+    collapsed2 = re.sub(r"([a-z])\1+", r"\1", collapsed3)
+    if collapsed2 != collapsed3:
+        if collapsed2 in INFIX_SLANG_MAP:
+            return INFIX_SLANG_MAP[collapsed2]
+        if collapsed2 in _KNOWN_NORM_TARGETS:
+            return collapsed2
+
+    # 3. Normalisasi sisipan -u- umum (CuV... -> CV...) hanya jika kandidat ada di leksikon & bukan kata baku CuV
+    if collapsed3 not in _REAL_CUV_WORDS:
+        m = re.match(r"^([bcdfghjklmnpqrstvwxyz])u([aeiou][a-z]{2,})$", collapsed3)
+        if m:
+            cand = m.group(1) + m.group(2)
+            if cand in INFIX_SLANG_MAP:
+                return INFIX_SLANG_MAP[cand]
+            if cand in _KNOWN_NORM_TARGETS:
+                return cand
+    return collapsed3
+
+
+def normalize_query_for_matching(text: str) -> str:
+    """Kembalikan versi teks ternormalisasi untuk retrieval query & klasifikasi slice."""
+    def _repl(match: re.Match[str]) -> str:
+        return normalize_token_for_matching(match.group(0).lower())
+
+    return re.sub(r"[a-zA-Z0-9]+", _repl, str(text))
+
 
 def extract_verbatim_phrase(text: str, target_words: set[str]) -> str:
     """Cari frasa/klausa pendek verbatim dari teks ulasan yang memuat kata kunci target."""
     clauses = [c.strip() for c in re.split(r"[,.;!?\n]+", text) if c.strip()]
     for cl in clauses:
-        cl_toks = set(tokenize_simple(cl))
+        cl_toks = {normalize_token_for_matching(t) for t in tokenize_simple(cl)}
         if cl_toks & target_words:
             words = cl.split()
             return " ".join(words[:10])
@@ -148,8 +242,9 @@ def fallback_predict(sanitized_text: str) -> dict[str, Any]:
         }
 
     # Prioritaskan klausa setelah konjungsi kontras bila ada
-    low = sanitized_text.lower()
-    tokens = tokenize_simple(sanitized_text)
+    norm_for_match = normalize_query_for_matching(sanitized_text)
+    low = norm_for_match.lower()
+    tokens = tokenize_simple(norm_for_match)
     tok_set = set(tokens)
 
     # Deteksi negasi sederhana di depan kata positif
@@ -219,7 +314,7 @@ def fallback_predict(sanitized_text: str) -> dict[str, Any]:
 def classify_slice_light(text: str) -> str:
     if is_no_evidence_text(text):
         return "no_evidence"
-    toks = set(tokenize_simple(text))
+    toks = set(tokenize_simple(normalize_query_for_matching(text)))
     has_pos = bool(toks & POS_LEX)
     has_neg = any(bool(toks & EMO_LEX[e]) for e in ("fear", "anger", "disgust", "sadness"))
     has_negation = bool(toks & NEGATION_WORDS)
@@ -299,8 +394,10 @@ class ServingEngine:
 
         def _handle_lookup_policy(args: LookupPolicyArgs) -> dict[str, Any]:
             nonlocal last_policy_hits, last_train_hits
-            last_policy_hits = self.bm25_policy.search(args.query, top_k=args.top_k)
-            last_train_hits = self.bm25_train.search(review_text, top_k=3)
+            norm_q = normalize_query_for_matching(args.query)
+            norm_rev = normalize_query_for_matching(review_text)
+            last_policy_hits = self.bm25_policy.search(norm_q, top_k=args.top_k)
+            last_train_hits = self.bm25_train.search(norm_rev, top_k=3)
             return {"n_policy": len(last_policy_hits), "n_train": len(last_train_hits)}
 
         executor = GuardedToolExecutor(
@@ -358,10 +455,17 @@ class ServingEngine:
                     retrieve_b4,
                 )
 
-                plan = plan_retrieval(sanitized_text, policy_mode="adaptive", max_retries=2)
-                pol_q = expand_policy_query(sanitized_text)
+                norm_query = normalize_query_for_matching(sanitized_text)
+                plan = plan_retrieval(norm_query, policy_mode="adaptive", max_retries=2)
+                slice_name = plan["slice"]
+                base_pol_q = expand_policy_query(norm_query)
+                pol_q = (
+                    f"{base_pol_q} | plan: {plan['extra_terms']}"
+                    if plan["extra_terms"]
+                    else base_pol_q
+                )
                 pol_ids, tr_ids, pol_sc, tr_sc, _, _ = retrieve_b4(
-                    pol_q, sanitized_text,
+                    pol_q, norm_query,
                     self.components["embed_model"], self.components["collection"],
                     self.components["bm25_policy"], self.components["policy_chunks"],
                     self.components["bm25_train"], self.components["train_chunks"],
@@ -385,6 +489,17 @@ class ServingEngine:
                 parsed, ok, _, _ = parse_llm_output(raw_text)
                 if ok and parsed:
                     prediction = parsed
+                    # Pastikan kontrak abstention konsisten pada B6 live (tidak menyisakan kutipan/alasan palsu)
+                    if is_no_evidence_text(sanitized_text) or str(prediction.get("sentimen", "")).strip().lower() == "abstain":
+                        prediction["sentimen"] = "abstain"
+                        prediction["emosi"] = []
+                        prediction["sentiment_evidence"] = None
+                        prediction["emotion_evidence"] = []
+                        prediction["rationale"] = "Teks belum memiliki indikator penilaian atau emosi yang cukup jelas untuk disimpulkan."
+                        if not prediction.get("abstain_reason"):
+                            prediction["abstain_reason"] = "insufficient_text_or_no_polarity"
+                    elif not prediction.get("emosi"):
+                        prediction["emotion_evidence"] = []
                     last_policy_hits = [
                         {
                             "chunk_id": cid,

@@ -259,7 +259,7 @@
       color: var(--text);
     }
 
-    textarea, input[type="text"], input[type="date"] {
+    textarea, input[type="text"], input[type="date"], select {
       width: 100%;
       font-family: inherit;
       font-size: 0.94rem;
@@ -276,11 +276,23 @@
       resize: vertical;
     }
 
-    textarea:focus, input:focus {
+    textarea:focus, input:focus, select:focus {
       outline: none;
       background: #ffffff;
       border-color: var(--sky);
       box-shadow: 0 0 0 3px var(--sky-soft);
+    }
+
+    .static-field {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
     }
 
     .row-controls {
@@ -607,7 +619,7 @@
         <div class="brand-mark" aria-hidden="true">IR</div>
         <div>
           <h1>Analisis Sentimen & Emosi Ulasan Produk</h1>
-          <p>Sistem Evidence-Aware RAG (B6) dengan kutipan bukti verbatim dan perlindungan privasi.</p>
+          <p>Deteksi sentimen, emosi dominan, dan kutipan bukti langsung dari ulasan produk.</p>
         </div>
       </div>
       <div id="healthPill" class="status-pill">
@@ -631,9 +643,8 @@
       <div class="grid-2">
         <div class="card accent-sky">
           <div class="card-title">Masukkan ulasan produk</div>
-          <div class="card-sub">Tulis ulasan pelanggan berbahasa Indonesia (santai maupun campuran Inggris).</div>
 
-          <label for="reviewInput">Teks ulasan</label>
+          <label for="reviewInput" style="margin-top: 12px;">Teks ulasan</label>
           <textarea id="reviewInput" placeholder="Contoh: Barang sampai cepat, packing rapi, dan sesuai pesanan. Puas banget belanja di sini."></textarea>
 
           <div class="chips-label">Contoh ulasan cepat:</div>
@@ -650,8 +661,8 @@
             <summary>Pengaturan Demo & Uji Guard (Opsional)</summary>
             <div class="row-controls">
               <div>
-                <label for="versionInput">Versi pedoman</label>
-                <input id="versionInput" type="text" value="v1.0" />
+                <label>Versi pedoman</label>
+                <div id="versionInput" class="static-field">v1.0</div>
               </div>
               <div>
                 <label for="asOfInput">Tanggal acuan</label>
@@ -844,8 +855,8 @@
       const sentClass = sent === 'positive' ? 'b-positive' : (sent === 'negative' ? 'b-negative' : 'b-abstain');
       const emoClass = emo === 'abstain' ? 'b-abstain' : ('b-' + emo);
 
-      const evSent = p.sentiment_evidence ? escapeHtml(p.sentiment_evidence) : 'Tidak ada kutipan (abstain)';
-      const evEmo = (p.emotion_evidence && p.emotion_evidence.length) ? escapeHtml(p.emotion_evidence.join(', ')) : 'Tidak ada kutipan';
+      const evSent = (sent !== 'abstain' && p.sentiment_evidence) ? escapeHtml(p.sentiment_evidence) : 'Tidak ada kutipan';
+      const evEmo = (sent !== 'abstain' && emo !== 'abstain' && p.emotion_evidence && p.emotion_evidence.length) ? escapeHtml(p.emotion_evidence.join(', ')) : 'Tidak ada kutipan';
 
       const traceHtml = (data.tool_trace || []).map(t => `
         <div class="trace-item">
@@ -864,7 +875,7 @@
       const piiText = g.pii_detected ? ('Dimasking (' + (g.pii_types || []).join(', ') + ')') : 'Tidak ada';
       const injText = g.injection_detected ? 'Terdeteksi & ditandai' : 'Aman';
       const tempText = g.temporal_valid ? ('Valid (' + escapeHtml(g.guideline_version) + ')') : ('Ditolak (' + escapeHtml(g.temporal_status) + ')');
-      const spanText = g.evidence_span_verified === true ? 'Terverifikasi verbatim' : (g.evidence_span_verified === false ? 'Perlu dicek' : 'Tidak diperlukan');
+      const spanText = g.evidence_span_verified === true ? 'Sesuai teks asli' : (g.evidence_span_verified === false ? 'Perlu dicek' : 'Tidak diperlukan');
 
       container.className = '';
       container.innerHTML = `
@@ -927,7 +938,7 @@
 
     document.getElementById('analyzeBtn').addEventListener('click', async () => {
       const text = document.getElementById('reviewInput').value.trim();
-      const version = document.getElementById('versionInput').value.trim() || 'v1.0';
+      const version = (document.getElementById('versionInput').textContent || 'v1.0').trim();
       const asOf = document.getElementById('asOfInput').value || new Date().toISOString().slice(0, 10);
       const btn = document.getElementById('analyzeBtn');
       const container = document.getElementById('resultContainer');
