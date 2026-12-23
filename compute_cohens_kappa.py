@@ -1,4 +1,6 @@
-"""Merge hasil anotasi emosi dua model (Gemini & Qwen) dan hitung Cohen's Kappa."""
+"""Hitung Cohen's Kappa antara kolom emosi_1 dan emosi_2
+pada FIXXX_merged_emotion_evidence_clean - Copy.csv.
+"""
 
 import argparse
 from pathlib import Path
@@ -47,64 +49,54 @@ def cohens_kappa(y1: list[str], y2: list[str], labels: tuple[str, ...] = LABELS)
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Merge hasil anotasi Gemini & Qwen dan hitung Cohen's Kappa."
+        description="Hitung Cohen's Kappa antara emosi_1 dan emosi_2."
     )
     parser.add_argument(
-        "--file1",
-        default="emotion_annotation_gemini_gemini_3_5_flash_lite_member_1.csv",
-        help="File CSV hasil anotasi pertama (default: Gemini).",
+        "--input",
+        default="FIXXX_merged_emotion_evidence_clean - Copy.csv",
+        help="File CSV input (default: FIXXX_merged_emotion_evidence_clean - Copy.csv).",
     )
     parser.add_argument(
-        "--file2",
-        default="emotion_annotation_groq_qwen_qwen3_8_27b_member_2.csv",
-        help="File CSV hasil anotasi kedua (default: Qwen).",
+        "--col1",
+        default="emosi_1",
+        help="Nama kolom anotator pertama (default: emosi_1).",
     )
     parser.add_argument(
-        "--out-merged",
-        default="merged_emotion_gemini_qwen.csv",
-        help="Path output CSV hasil merge.",
+        "--col2",
+        default="emosi_2",
+        help="Nama kolom anotator kedua (default: emosi_2).",
     )
     parser.add_argument(
         "--out-disagreements",
-        default="disagreements_gemini_qwen.csv",
+        default="disagreements_emosi_1_2.csv",
         help="Path output CSV khusus baris yang berbeda label.",
     )
     args = parser.parse_args()
 
-    df1 = pd.read_csv(args.file1, encoding="utf-8-sig", keep_default_na=False, dtype={"Id Produk": "string", "label": "string"})
-    df2 = pd.read_csv(args.file2, encoding="utf-8-sig", keep_default_na=False, dtype={"Id Produk": "string", "label": "string"})
+    df = pd.read_csv(
+        args.input,
+        encoding="utf-8-sig",
+        keep_default_na=False,
+        dtype={"Id Produk": "string"},
+    )
 
-    if len(df1) != len(df2):
-        raise ValueError(f"Jumlah baris berbeda: {len(df1)} vs {len(df2)}")
-
-    for col in ("Id Produk", "Ulasan", "label"):
-        if df1[col].tolist() != df2[col].tolist():
-            raise ValueError(f"Kolom '{col}' tidak sejajar antara {args.file1} dan {args.file2}.")
-
-    e1 = df1["emosi"].astype(str).str.strip().str.lower()
-    e2 = df2["emosi"].astype(str).str.strip().str.lower()
+    e1 = df[args.col1].astype(str).str.strip().str.lower()
+    e2 = df[args.col2].astype(str).str.strip().str.lower()
 
     valid_mask = e1.isin(LABELS) & e2.isin(LABELS)
     if not valid_mask.all():
         invalid_count = int((~valid_mask).sum())
-        print(f"Peringatan: {invalid_count} baris memiliki label kosong/tidak valid dan dilewati dalam perhitungan Kappa.")
-
-    merged = df1[["Id Produk", "Nama Produk", "Ulasan", "label", "sentimen"]].copy()
-    merged["emosi_gemini"] = e1
-    merged["emosi_qwen"] = e2
-    merged["is_agree"] = e1 == e2
-    merged.to_csv(args.out_merged, index=False, encoding="utf-8-sig")
-
-    disagreements = merged[~merged["is_agree"]].copy()
-    disagreements.to_csv(args.out_disagreements, index=False, encoding="utf-8-sig")
+        print(f"Peringatan: {invalid_count} baris memiliki label kosong/tidak valid dan dilewati.")
 
     y1 = e1[valid_mask].tolist()
     y2 = e2[valid_mask].tolist()
+
     kappa, p_o, p_e = cohens_kappa(y1, y2, LABELS)
 
     print("=" * 64)
-    print("HASIL MERGE & COHEN'S KAPPA (GEMINI vs QWEN)")
+    print(f"HASIL COHEN'S KAPPA ({args.col1} vs {args.col2})")
     print("=" * 64)
+    print(f"File input               : {args.input}")
     print(f"Total baris dibandingkan : {len(y1)}")
     print(f"Sepakat (Agree)          : {sum(a == b for a, b in zip(y1, y2))} ({p_o * 100:.2f}%)")
     print(f"Berbeda (Disagree)       : {sum(a != b for a, b in zip(y1, y2))} ({(1 - p_o) * 100:.2f}%)")
@@ -118,16 +110,17 @@ def main():
         k_cls, po_cls, _ = cohens_kappa(b1, b2, (label, "other"))
         print(f"  - {label:<8}: kappa = {k_cls:.4f} (agree = {po_cls * 100:.2f}%)")
 
-    print("\nMatriks Kesepakatan (baris = Gemini, kolom = Qwen):")
+    print(f"\nMatriks Kesepakatan (baris = {args.col1}, kolom = {args.col2}):")
     cm = pd.crosstab(
-        pd.Series(y1, name="Gemini"),
-        pd.Series(y2, name="Qwen"),
+        pd.Series(y1, name=args.col1),
+        pd.Series(y2, name=args.col2),
         dropna=False,
     ).reindex(index=LABELS, columns=LABELS, fill_value=0)
     print(cm.to_string())
 
-    print(f"\nFile merge disimpan ke        : {Path(args.out_merged).resolve()}")
-    print(f"File disagreement disimpan ke : {Path(args.out_disagreements).resolve()}")
+    disagreements = df[e1 != e2].copy()
+    disagreements.to_csv(args.out_disagreements, index=False, encoding="utf-8-sig")
+    print(f"\nFile disagreement disimpan ke : {Path(args.out_disagreements).resolve()}")
 
 
 if __name__ == "__main__":
